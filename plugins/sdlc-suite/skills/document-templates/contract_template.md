@@ -16,7 +16,8 @@
 # Contract: [Name]
 
 > Project: `<project_id>`
-> Type: shared — consumers use the current state of the repo (no versions)
+> Type: shared — semver; consumers use `latest` (workspace HEAD) or pin a published version (protocol §10)
+> Current version: 0.1.0   <!-- keep this exact line format, the scripts read it -->
 > Last updated: YYYY-MM-DD (from changelog `<id>_<slug>_changelog.md`)
 
 ## 1. Overview
@@ -42,11 +43,15 @@ conventions.
 ## 5. Not Public
 Explicitly internal areas that consumers must not import or depend on.
 
-## 6. Breaking Change History
-| Date | Changelog | What broke | What consumers must do |
-|---|---|---|---|
+## 6. Versions & Breaking Change History
+- Supported majors: current `X` and previous `X-1` until YYYY-MM-DD (`shared_support_window`).
+- Deprecated items: listed in §3 with their replacement and planned removal (major and date).
+
+| Version | Date | Changelog | What broke | What consumers must do (migration guide) | Consumer impact |
+|---|---|---|---|---|---|
 ```
 
 ## Rules
 - Only public surface. If it isn't here (or in another `public_docs` file), consumers may not use it.
 - Merge, don't append: the contract always shows the current state. History lives in the changelogs and the §6 table.
+- `Current version` changes with every merged release of this project (document-manager, from the changelog's `Bump:`).

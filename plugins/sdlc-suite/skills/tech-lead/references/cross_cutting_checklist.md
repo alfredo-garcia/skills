@@ -7,6 +7,8 @@ Every concern below becomes a row in the hl_architecture §9 register.
 
 For each concern, the questions to answer and where the outcome lands: core `tech_standards.md` (TS §), per-surface file (TS-surface §5), or platform_foundations (PF §, decided with platform-engineer).
 
+**Inside a workspace (protocol §16):** this checklist is decided once in the workspace baseline (Mode A-W), and each concern gets its five consistency layers: defined (baseline section), implemented once (a shared project, or "convention only"), checked (an Enforcement Map family), reviewed (a checklist item) and changed only by a workspace ADR. A project's register lists only what it adds.
+
 ## Observability & operations
 
 **1. Logging [always]** (TS §5, PF §4)

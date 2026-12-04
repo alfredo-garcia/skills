@@ -1,7 +1,7 @@
 {
   "name": "sdlc-suite",
-  "version": "3.13.0",
-  "description": "Product & engineering lifecycle roles: product-manager, tech-lead, qa-engineer, engineering-lead, ux-designer, platform-engineer, release-manager, document-manager, plus the shared document-templates library. Project-agnostic (configured per project by SDLC.md), rigor-aware, multi-surface, monorepo-aware, test-first, with standards enforced by automated checks and independent review, and work tracked in GitHub Issues (Feature \u2192 Story \u2192 Task) with checkpoints.",
+  "version": "4.0.0",
+  "description": "Product & engineering lifecycle roles: product-manager, tech-lead, qa-engineer, engineering-lead, ux-designer, platform-engineer, release-manager, document-manager, plus the shared document-templates library. Project-agnostic (configured per project by SDLC.md), rigor-aware, multi-surface, monorepo-aware, test-first, with standards enforced by automated checks and independent review, and work tracked in GitHub Issues (Feature → Story → Task) with checkpoints. Monorepo workspaces (WORKSPACE.md): common strategy, a technical baseline every project inherits (T1/T2/T3), versioned shared pieces (latest by default, pins), one-PR-one-project scope, cross-project dependencies, ideas → initiatives.",
   "author": {
     "name": "Al"
   }

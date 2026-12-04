@@ -50,8 +50,14 @@ Read `SKILL_DIR/references/delivery_playbook.md`.
 
 ## Mode B: Execute
 
+**Where PRs go depends on `ci_mode`** (protocol §8; `WORKSPACE.md` or `SDLC.md`): `per_task` = each task PR targets `base_branch`; `hybrid` = each task is a commit or small PR **into the feature branch** (light CI: lint, types, affected unit tests; no CI review) and the feature has **one PR to `base_branch`** where the full CI and the CI review run; `feature_only` = the same without CI on task PRs. In every mode the local pre-commit hooks run on every commit (never `--no-verify`) and the `pr-reviewer` reviews every task (production) or slice (personal).
+
+**Dependencies (protocol §15):** before the first task, check the PRD's "Depends on" table with `list_handoffs.sh` (or `workspace_board.sh`). A `hard` dependency not merged blocks the start; a `contract` one lets you build against a test double of its approved contract, but **the feature's merge waits** until the dependency is merged and the tests pass against the real implementation.
+
+**Scope:** a feature touches only its own project (`check_pr_scope.sh` runs locally before each PR and in CI). A needed change elsewhere is another feature there: stop and route it. Exception: in a shared project's feature with `> Consumer migration: yes`, the consumer migration of a breaking change (technical changes only; a user-visible change pins that consumer instead, protocol §10); the PR carries `migration:consumers` and `risk:high`.
+
 For each task, in plan order:
-1. Create the branch per `branch_pattern` (one per task or per slice, as release_process §2 says).
+1. Create the branch per `branch_pattern` (one per task or per slice, as release_process §2 says), or work on the feature branch with `hybrid` / `feature_only`.
 2. Implement the smallest change that makes the task's tests pass, following the standards. Delegate to the surface's implementer subagent when there is one.
 3. Run locally: the task's tests, the affected suites, and the checks in §17 that can run locally (lint, boundaries, dependency allowlist). Fix failures; never silence a check or weaken a test.
 4. Commit per `commit_tag` and open a small PR whose description lists the task, the FR/ACs delivered, the tests, its risk (normal / high, with the reason), and anything a reviewer should look at.
@@ -79,7 +85,7 @@ Loop until there are no blockers. Record each review in the plan's §7 (Lite pla
 
 ## Mode R: Pick up handoffs (parallel work, protocol §15)
 
-1. `git fetch -q` if there's a remote, then `bash "$TEMPLATES/scripts/list_handoffs.sh" "<FEATURES_ROOT>"`. Show the user the `READY` features (ID, title from the PRD, handoff date, "Depends on" from each handoff note) and let them choose; `PICKED_UP` ones are already taken.
+1. `git fetch -q` if there's a remote, then `bash "$TEMPLATES/scripts/list_handoffs.sh" "<FEATURES_ROOT>"`. Show the user the `READY` features (ID, title from the PRD, handoff date, "Depends on" from each handoff note) and let them choose; `PICKED_UP` ones are already taken; `BLOCKED_BY` ones can't start (say what they wait for); a `CYCLE` goes back to `product-manager`. In a workspace session use `list_handoffs.sh --workspace` to see every project.
 2. **One technical session per feature, each in that feature's worktree** (reuse the one `git worktree list` shows, otherwise `git worktree add <worktree_pattern path> <branch>`). Never build two features in one session or one folder. Where the host can start sessions (e.g. the Claude desktop app), offer one per chosen feature, each started in its worktree with a brief that names the feature, branch and worktree; otherwise tell the user exactly which folder to open for each.
 3. In each session, before coding: bring `base_branch` into the branch; re-read the PRD, UX Flow and handoff note, and what changed in shared documents on `base_branch` since the handoff (`git diff $(git merge-base HEAD <base_branch>)..<base_branch> -- <docs_root>`); route any contradiction to its owner. Features that depend on another one start after it's merged.
 4. Set the PRD header to `Handoff: ready for development (date) · picked up (YYYY-MM-DD)`, commit and push it, so no other session takes the same feature.

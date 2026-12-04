@@ -29,6 +29,13 @@ The reviewer reads the PR diff and description, the task row in the implementati
 - Migrations are backward-compatible with the running code.
 - Behind a flag if the slice isn't user-ready.
 
+## Workspace & versioning (protocol §10, §16)
+- The PR touches only its project (or only the workspace); `check_pr_scope.sh` passes. A consumer migration changes consumers only as far as the migration needs, and only technically (a user-visible change for a consumer must pin it and open an issue instead).
+- No T1 rule of the workspace baseline is broken; a T2 deviation exists only with an accepted ADR in the project.
+- Dependency direction respected (apps → shared domain → shared base; no app imports another app); nothing re-implements what a shared project offers; UI components use lower atomic levels and tokens only.
+- Shared projects: the declared `Bump:` matches the public surface diff; a major carries its migration guide and the contract's `Current version` and §6 are updated.
+- No commit made with `--no-verify`; local hooks evidence present.
+
 ## High-risk changes (flag them; they need the user's explicit approval)
 A PR is high-risk if it touches any of:
 - data migrations or anything that deletes or rewrites stored data;
@@ -37,7 +44,10 @@ A PR is high-risk if it touches any of:
 - collection, storage or sharing of personal data;
 - changes that break or could break deployed client versions (API, events, deep links);
 - infrastructure, secrets, environment configuration;
-- the standards, the Enforcement Map, CI configuration, the checks themselves, or the reviewers' definitions.
+- the standards, the Enforcement Map, CI configuration, the checks themselves, or the reviewers' definitions;
+- **any workspace PR** (branch `<workspace_id>/<id>`: root files, `.github/`, `platform/`, `tools/`, workspace documents), except typo-only fixes in documents;
+- a **consumer migration** (a shared project's PR that changes consumers, label `migration:consumers`);
+- **retiring an API version** (always the user's approval, even with telemetry supporting it).
 Say which item applies. When in doubt, flag it.
 
 ## Output

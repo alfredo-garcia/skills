@@ -9,10 +9,18 @@
 # Never searches outside the start directory's ancestors (upward) or its own
 # subtree (downward, depth <= 3). It never scans $HOME or / broadly.
 #
+# Workspace (protocol §16): when the repo has WORKSPACE.md, it also prints the workspace
+# block (configuration, Phase 0 W.1–W.5, the baseline documents every project must read,
+# WS_GATE lines), the values the project inherits, and pins of shared dependencies.
+# Started outside every project but inside a workspace, it delegates to workspace_context.sh.
+#
 # Usage:  bash project_context.sh [start_dir]
-# Exit:   0 = project resolved; 2 = no SDLC.md upward (candidates below are listed); 3 = invalid config
+# Exit:   0 = project (or workspace) resolved; 2 = no SDLC.md upward (candidates below are listed); 3 = invalid config
 
 set -uo pipefail
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd -P)"
+# shellcheck source=ws_lib.sh
+. "$SCRIPT_DIR/ws_lib.sh"
 
 START="${1:-$PWD}"
 if ! START="$(cd "$START" 2>/dev/null && pwd -P)"; then
@@ -29,6 +37,12 @@ while :; do
 done
 
 if [ -z "$ROOT" ]; then
+  WS_FOR_START="$(ws_root_of "$START")"
+  if [ -n "$WS_FOR_START" ]; then
+    echo "NO_SDLC_FOUND upward from: $START — inside workspace $WS_FOR_START: resolving as a WORKSPACE session"
+    echo
+    exec bash "$SCRIPT_DIR/workspace_context.sh" "$START"
+  fi
   echo "NO_SDLC_FOUND upward from: $START"
   echo "Candidates below the start directory (depth <= 3), excluding node_modules/.git:"
   CANDS="$(find "$START" -maxdepth 3 \( -name node_modules -o -name .git \) -prune -o -type f -name SDLC.md -print 2>/dev/null | sort)"
@@ -45,31 +59,33 @@ fi
 CFG="$ROOT/SDLC.md"
 
 # ---------- 2. Parse config ----------
-# Reads "- key: value" lines; strips trailing " # comment" and surrounding whitespace.
-get_from() {  # $1=file $2=key
-  local line
-  line="$(grep -m1 -E "^[[:space:]]*-[[:space:]]+$2:" "$1" 2>/dev/null)" || { echo ""; return; }
-  line="${line#*:}"
-  line="${line%% \#*}"
-  echo "$line" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//'
-}
+# get_from / split_list / is_safe_rel come from ws_lib.sh
 get() { get_from "$CFG" "$1"; }
-split_list() { echo "$1" | tr ',' '\n' | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' | grep -v -E '^(none)?$'; }
-is_safe_rel() {  # relative, no .., not absolute
-  case "$1" in /*|~*) return 1 ;; esac
-  case "/$1/" in */../*) return 1 ;; esac
-  return 0
+
+# Workspace and inheritance (protocol §16): an empty key in SDLC.md takes the WORKSPACE.md value.
+WS="$(ws_root_of "$ROOT")"; WSCFG=""; [ -n "$WS" ] && WSCFG="$WS/WORKSPACE.md"
+INHERITED=""
+geti() {  # $1=key -> value from SDLC.md, else from WORKSPACE.md (recorded in INHERITED)
+  local v; v="$(get "$1")"
+  if [ -z "$v" ] && [ -n "$WSCFG" ]; then
+    v="$(get_from "$WSCFG" "$1")"
+    [ -n "$v" ] && INHERITED="$INHERITED $1"
+  fi
+  echo "$v"
 }
+inh() { case " $INHERITED " in *" $1 "*) echo "  (inherited from WORKSPACE.md)" ;; esac; }
 
 PROJECT_ID="$(get project_id)"
 TYPE="$(get type)";                 TYPE="${TYPE:-app}"
 NAME="$(get name)"
-LANG_="$(get docs_language)"
-RIGOR="$(get rigor)";               RIGOR="${RIGOR:-personal}"
+LANG_="$(geti docs_language)"; [ -z "$(get docs_language)" ] && [ -n "$LANG_" ] && INHERITED="$INHERITED docs_language"
+RIGOR="$(geti rigor)";              [ -z "$(get rigor)" ] && [ -n "$RIGOR" ] && INHERITED="$INHERITED rigor"; RIGOR="${RIGOR:-personal}"
 FLOW="$(get flow)";                 if [ -z "$FLOW" ]; then [ "$RIGOR" = "production" ] && FLOW=step || FLOW=autopilot; fi
-TECHDEC="$(get technical_decisions)"; TECHDEC="${TECHDEC:-user}"; TECHDEC_NOTE=""
+TECHDEC="$(get technical_decisions)"; TDSRC="$CFG"
+if [ -z "$TECHDEC" ] && [ -n "$WSCFG" ]; then TECHDEC="$(get_from "$WSCFG" technical_decisions)"; TDSRC="$WSCFG"; [ -n "$TECHDEC" ] && INHERITED="$INHERITED technical_decisions"; fi
+TECHDEC="${TECHDEC:-user}"; TECHDEC_NOTE=""
 if [ "$TECHDEC" = "auto" ]; then
-  LAST_LOG="$(sed -n '/^## Decision mode log/,/^## /p' "$CFG" | grep -E '^[[:space:]]*-[[:space:]]+[0-9]{4}-[0-9]{2}-[0-9]{2}:' | tail -1)"
+  LAST_LOG="$(sed -n '/^## Decision mode log/,/^## /p' "$TDSRC" | grep -E '^[[:space:]]*-[[:space:]]+[0-9]{4}-[0-9]{2}-[0-9]{2}:' | tail -1)"
   if ! echo "$LAST_LOG" | grep -qE ':[[:space:]]*auto,[[:space:]]*requested by'; then
     TECHDEC_NOTE="  <WARNING: 'auto' without a matching last entry in '## Decision mode log'. Treat as 'user' and tell the user (protocol §14)>"
     TECHDEC="user"
@@ -94,11 +110,12 @@ echo "PROJECT_ROOT: $ROOT"
 echo "project_id:    ${PROJECT_ID:-<MISSING>}"
 echo "type:          $TYPE"
 echo "name:          ${NAME:-<MISSING>}"
-echo "docs_language: ${LANG_:-<MISSING>}"
-echo "rigor:         $RIGOR"
+echo "docs_language: ${LANG_:-<MISSING>}$(inh docs_language)"
+echo "rigor:         $RIGOR$(inh rigor)"
 echo "flow:          $FLOW"
 HANDOFF="$(get handoff)"; echo "handoff:       ${HANDOFF:-none}"
-echo "technical_decisions: $TECHDEC${TECHDEC_NOTE}"
+echo "technical_decisions: $TECHDEC${TECHDEC_NOTE}$(inh technical_decisions)"
+SHARED_LAYER="$(get shared_layer)"; [ "$TYPE" = "shared" ] && echo "shared_layer:  ${SHARED_LAYER:-<MISSING — domain | base>}"
 echo "surfaces:      ${SURFACES:-<MISSING>}${SURF_NOTE:-}"
 echo "base_branch:   $BASE"
 
@@ -109,6 +126,20 @@ case "$RIGOR" in personal|production) ;; *) echo "CONFIG_ERROR: rigor must be 'p
 case "$(get handoff)" in ""|none|after_design) ;; *) echo "CONFIG_ERROR: handoff must be 'none' or 'after_design' (got '$(get handoff)')"; ERR=1 ;; esac
 case "$FLOW" in autopilot|step) ;; *) echo "CONFIG_ERROR: flow must be 'autopilot' or 'step' (got '$FLOW')"; ERR=1 ;; esac
 case "$(get technical_decisions)" in ""|user|auto) ;; *) echo "CONFIG_ERROR: technical_decisions must be 'user' or 'auto' (got '$(get technical_decisions)')"; ERR=1 ;; esac
+if [ -n "$WSCFG" ]; then
+  SPFX="$(get_from "$WSCFG" shared_prefix)"
+  if [ -n "$SPFX" ] && [ -n "$PROJECT_ID" ]; then
+    case "$TYPE:$PROJECT_ID" in
+      shared:"$SPFX"*|app:*) ;;
+      shared:*) echo "CONFIG_ERROR: shared project_id '$PROJECT_ID' must start with the workspace shared_prefix '$SPFX'"; ERR=1 ;;
+    esac
+    [ "$TYPE" = "app" ] && case "$PROJECT_ID" in "$SPFX"*) echo "CONFIG_ERROR: app project_id '$PROJECT_ID' must not start with the shared_prefix '$SPFX'"; ERR=1 ;; esac
+  fi
+  [ "$(get_from "$WSCFG" rigor)" = "production" ] && [ "$RIGOR" = "personal" ] && echo "WARN: rigor 'personal' is below the workspace default 'production' (needs the user's explicit choice, protocol §16)"
+fi
+if [ "$TYPE" = "shared" ] && [ -n "$SHARED_LAYER" ]; then
+  case "$SHARED_LAYER" in domain|base) ;; *) echo "CONFIG_ERROR: shared_layer must be 'domain' or 'base' (got '$SHARED_LAYER')"; ERR=1 ;; esac
+fi
 while IFS= read -r sf; do
   [ -z "$sf" ] && continue
   case "$sf" in backend|web|android|ios|cli|worker) ;; *) echo "CONFIG_ERROR: unknown surface '$sf' (allowed: backend, web, android, ios, cli, worker, none)"; ERR=1 ;; esac
@@ -164,6 +195,43 @@ for k in product_vision tech_foundations test_strategy standards_enforcement ui_
 done
 echo
 
+# ---------- 4b. Workspace (protocol §16) ----------
+if [ -n "$WSCFG" ]; then
+  echo "--- Workspace (WORKSPACE.md at ${WS}) ---"
+  WSDOCS="$WS/$(get_from "$WSCFG" docs_root | sed 's/^$/docs/')"
+  echo "workspace_id:  $(get_from "$WSCFG" workspace_id | sed 's/^$/ws/')"
+  echo "ci_mode:       $(get_from "$WSCFG" ci_mode | sed 's/^$/per_task/')"
+  ws_state() { local v; v="$(get_from "$WSCFG" "$1")"; echo "${v:-pending}"; }
+  for k in strategy tech_baseline ui_baseline platform_common release_policy; do echo "W: $k: $(ws_state $k)"; done
+  echo "Baseline documents (ALWAYS read the ones that exist; read-only from a project session):"
+  wshow() { if [ -f "$2" ]; then echo "  FOUND    $1: $2"; else echo "  MISSING  $1: $2"; fi; }
+  wshow "Strategy (W.1)         " "$WSDOCS/strategy/strategy.md"
+  wshow "Tech baseline (W.2)    " "$WSDOCS/architecture/tech_baseline.md"
+  while IFS= read -r sf; do [ -n "$sf" ] && [ -f "$WSDOCS/architecture/tech_baseline/$sf.md" ] && echo "  FOUND    Tech baseline [$sf]   : $WSDOCS/architecture/tech_baseline/$sf.md"; done < <(split_list "$SURFACES")
+  wshow "Reference architecture " "$WSDOCS/architecture/reference_architecture.md"
+  wshow "UI baseline (W.3)      " "$WSDOCS/design/ui_baseline.md"
+  wshow "Platform common (W.4)  " "$WSDOCS/platform/platform_common.md"
+  wshow "Release policy (W.5)   " "$WSDOCS/release/release_policy.md"
+  [ -d "$WSDOCS/architecture/adr" ] && echo "  Workspace ADRs: $(find "$WSDOCS/architecture/adr" -maxdepth 1 -type f -name '*.md' | wc -l | tr -d ' ')"
+  okstate() { echo "$1" | grep -qiE '^(approved|waived|n/a)'; }
+  gate() {  # $1=project step label $2=project key $3=workspace key
+    local pv; pv="$(get "$2")"
+    okstate "$pv" && return 0
+    okstate "$(ws_state "$3")" || echo "WS_GATE: $1 requires workspace $3 approved (currently '$(ws_state "$3")')"
+  }
+  if [ "$TYPE" = "app" ] || [ "$TYPE" = "shared" ]; then
+    gate "0.1 product_vision" product_vision strategy
+    gate "0.2 tech_foundations" tech_foundations tech_baseline
+    gate "0.3 ui_foundations" ui_foundations ui_baseline
+    gate "0.4 platform_foundations" platform_foundations platform_common
+    gate "0.5 release_process" release_process release_policy
+  fi
+  if [ -f "$WSDOCS/architecture/tech_baseline.md" ] && ! grep -qE '^##[[:space:]]+17\.?[[:space:]]+Enforcement Map' "$WSDOCS/architecture/tech_baseline.md"; then
+    okstate "$(get standards_enforcement)" || echo "WS_GATE: 0.2c standards_enforcement requires the workspace Enforcement Map (tech_baseline §17)"
+  fi
+  echo
+fi
+
 # ---------- 5. Inventory of conventional documents ----------
 echo "--- Foundation & product-wide documents ---"
 show() { if [ -f "$2" ]; then echo "FOUND    $1: ${2#$ROOT/}"; else echo "MISSING  $1: ${2#$ROOT/}"; fi; }
@@ -174,6 +242,14 @@ else
   show "Product Vision        " "$DOCS/product/product_vision.md"
 fi
 show "Tech Standards        " "$DOCS/context/tech_standards.md"
+if [ -n "$WSCFG" ] && [ -f "$DOCS/context/tech_standards.md" ]; then
+  if grep -qiE '^>[[:space:]]*Inherits:' "$DOCS/context/tech_standards.md"; then
+    devs=$(awk 'tolower($0) ~ /^##[[:space:]]+.*deviations/{f=1;next} /^##[[:space:]]/{f=0} f && /^\|/ && !/^\|[- |]+\|$/' "$DOCS/context/tech_standards.md" | tail -n +2 | wc -l | tr -d ' ')
+    echo "         delta over the workspace baseline; T2 deviations: $devs"
+  else
+    echo "         WARN: no '> Inherits:' header; in a workspace the app standards are a delta over the baseline (protocol §16)"
+  fi
+fi
 if [ -f "$DOCS/context/tech_standards.md" ]; then
   if grep -qE '^##[[:space:]]+17\.?[[:space:]]+Enforcement Map' "$DOCS/context/tech_standards.md"; then
     rows=$(awk '/^##[[:space:]]+17\.?[[:space:]]+Enforcement Map/{f=1;next} /^##[[:space:]]/{f=0} f && /^\|/ && !/^\|[- |]+\|$/' "$DOCS/context/tech_standards.md" | tail -n +2 | wc -l | tr -d ' ')
@@ -269,6 +345,22 @@ if [ "$TYPE" = "app" ]; then
     done <<< "$pubs"
     ddocs="$(get_from "$DD/SDLC.md" docs_root)"; ddocs="${ddocs:-docs}"
     breaking_since "$DD/$ddocs/changelog" "$since"
+    cur="$(grep -m1 -oiE '^>[[:space:]]*Current version:[[:space:]]*[0-9]+\.[0-9]+\.[0-9]+' "$DD/$ddocs/contract.md" 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')"
+    pin="$(ws_pins "$CFG" | awk -v p="$path" '$1==p' | head -1)"
+    if [ -z "$pin" ]; then
+      echo "    VERSION: latest (workspace HEAD)${cur:+; current $cur}"
+    else
+      prange="$(echo "$pin" | awk '{print $2}')"; prev="$(echo "$pin" | grep -oE 'review:[0-9]{4}-[0-9]{2}-[0-9]{2}' | cut -d: -f2)"
+      preason="$(echo "$pin" | sed -n 's/.*reason:[[:space:]]*//p')"
+      echo "    VERSION: pinned $prange (review ${prev:-?})${cur:+; current $cur}"
+      [ -z "$prev" ] || [ -z "$preason" ] && echo "    CONFIG_ERROR: pin without review:<date> or reason: (protocol §10)"
+      [ -n "$prev" ] && [[ "$prev" < "$(today)" ]] && echo "    PIN_EXPIRED: review date $prev has passed; migrate or renew with the user"
+      pmaj="$(echo "$prange" | grep -oE '[0-9]+' | head -1)"; cmaj="${cur%%.*}"
+      if [ -n "$pmaj" ] && [ -n "$cmaj" ] && [ "$pmaj" -lt "$cmaj" ]; then
+        if [ $((cmaj - pmaj)) -ge 2 ]; then echo "    UNSUPPORTED_MAJOR: pinned to $pmaj.x, current $cmaj.x; only N-1 is supported"
+        else echo "    MAJOR_BEHIND: pinned to $pmaj.x, current $cmaj.x (N-1, supported within the support window)"; fi
+      fi
+    fi
   done <<< "$DEPS"
   echo
 else
@@ -279,7 +371,8 @@ else
       [ "$other" = "$CFG" ] && continue
       deps="$(get_from "$other" shared_deps)"
       if split_list "$deps" | sed 's/@.*//' | grep -qx "$MYREL"; then
-        echo "CONSUMER: $(get_from "$other" project_id) ($(dirname "${other#$GIT_ROOT/}"))"; FOUNDC=1
+        cpin="$(ws_pins "$other" | awk -v p="$MYREL" '$1==p{print $2}' | head -1)"
+        echo "CONSUMER: $(get_from "$other" project_id) ($(dirname "${other#$GIT_ROOT/}"))  $( [ -n "$cpin" ] && echo "pinned $cpin" || echo latest )"; FOUNDC=1
       fi
     done < <(find "$GIT_ROOT" -maxdepth 5 \( -name node_modules -o -name .git \) -prune -o -type f -name SDLC.md -print 2>/dev/null | sort)
     [ "$FOUNDC" -eq 0 ] && echo "(no project declares it in shared_deps yet)"
@@ -324,11 +417,13 @@ echo
 
 # ---------- 6a2. Work tracking ----------
 echo "--- Work tracking ---"
-WT="$(get work_tracker)"; WT="${WT:-none}"
-echo "work_tracker:   $WT"
+WT="$(geti work_tracker)"; [ -z "$(get work_tracker)" ] && [ -n "$WT" ] && INHERITED="$INHERITED work_tracker"; WT="${WT:-none}"
+echo "work_tracker:   $WT$(inh work_tracker)"
 if [ "$WT" = "github" ]; then
   echo "github_repo:    $(get github_repo | sed 's/^$/origin/')"
-  echo "external_epics: $(get external_epics | sed 's/^$/none/')"
+  EE="$(geti external_epics)"
+  case "$EE" in ""|none|github) echo "initiatives:    GitHub issues ([Idea] → [Iniciativa], label 'initiative'; protocol §13)" ;;
+    *) echo "external_epics: $EE  (obsolete since 4.0: ideas and initiatives live in GitHub; suggest 'none')" ;; esac
   if command -v gh >/dev/null 2>&1; then
     if gh auth status >/dev/null 2>&1; then echo "gh:             available, authenticated"
     else echo "gh:             installed, NOT authenticated (ask the user to run: gh auth login)"; fi
@@ -340,9 +435,15 @@ if [ "$WT" = "github" ]; then
     n=$(grep -cE '^[[:space:]]*-[[:space:]]' "$PEND" || true)
     [ "${n:-0}" -gt 0 ] && echo "PENDING tracker operations: $n (apply them first, with the user's approval)"
   fi
-  DL="$(get decision_label)"; DL="${DL:-needs-decision}"
-  echo "decision_label: $DL"
-  echo "resume:         gh issue list --state open --label in-progress ; gh issue list --state open --label $DL"
+  DL="$(geti decision_label)"; DL="${DL:-needs-decision}"
+  DA="$(geti decision_assignee)"
+  echo "decision_label: $DL${DA:+   decision_assignee: $DA (assign on $DL, unassign when removed)}"
+  PLABEL=""
+  if [ -n "$WSCFG" ]; then
+    if [ "$TYPE" = "shared" ]; then PLABEL="shared:${PROJECT_ID#$(get_from "$WSCFG" shared_prefix)}"; else PLABEL="app:$PROJECT_ID"; fi
+    echo "project_label:  $PLABEL (mandatory on every issue of this project)"
+  fi
+  echo "resume:         gh issue list --state open --label in-progress${PLABEL:+ --label $PLABEL} ; gh issue list --state open --label $DL${PLABEL:+ --label $PLABEL}"
 fi
 echo
 

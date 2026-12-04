@@ -39,23 +39,28 @@
 
 - **Category taxonomy:** [the top-level groupings used below, e.g. Layout, Navigation, Inputs, Feedback/Overlays, Data Display. Keep this list stable — recategorizing later breaks nothing structurally, but it does make the registry harder to scan consistently over time.]
 - **Platform notation:** every entry states `Platform: Web / Android / iOS / Mobile / All`. Where a component exists on both platforms but with a different implementation (e.g. a native bottom sheet vs. a web modal serving the same functional role), give each its own entry and cross-reference them under "Related components" rather than forcing one entry to describe two different implementations.
+- **Atomic level (mandatory):** every component is an `Atom`, `Molecule`, `Organism` or `Template`, and may use only components of lower levels (a check enforces it: tech-lead Mode E). A new component is announced with its level.
+- **Tokens only:** components never hard-code colors, typography or spacing; they read the theme's tokens. Each app has its own brand theme; themes are never shared between apps.
 - **Status labels:** `Stable` (safe to use as-is), `Beta` (usable, but API may still change), `Deprecated` (don't use in new work; see its migration note for the replacement).
 
 ## 2. Component Index
 
 A flat table for fast scanning — one row per component, linking down to its full entry in §3.
 
-| Component | Category | Platform | Status | Import path |
-|---|---|---|---|---|
-| `Button` | Inputs | Both | Stable | `components/inputs/Button` |
-| `Card` | Layout | Both | Stable | `components/layout/Card` |
-| `BottomSheet` | Feedback/Overlays | Mobile | Stable | `components/overlays/BottomSheet` |
-| `Modal` | Feedback/Overlays | Web | Stable | `components/overlays/Modal` |
+Grouped by atomic level (Atoms → Molecules → Organisms → Templates).
+
+| Component | Level | Category | Platform | Status | Import path |
+|---|---|---|---|---|---|
+| `Button` | Atom | Inputs | Both | Stable | `components/atoms/Button` |
+| `Card` | Molecule | Layout | Both | Stable | `components/molecules/Card` |
+| `BottomSheet` | Organism | Feedback/Overlays | Mobile | Stable | `components/organisms/BottomSheet` |
+| `Modal` | Organism | Feedback/Overlays | Web | Stable | `components/organisms/Modal` |
 
 ## 3. Component Entry Structure (repeat per component)
 
 ### [Component Name]
 
+- **Level:** Atom / Molecule / Organism / Template — **May use:** [lower levels only]
 - **Category:** [one of the categories from §1]
 - **Platform:** Web / Android / iOS / Mobile / All
 - **Import path(s):** [import path per surface where it differs]

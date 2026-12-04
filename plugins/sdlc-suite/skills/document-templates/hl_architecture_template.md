@@ -65,6 +65,10 @@ personal: at least the "always" rows.**
 | Logging | adopt | structured JSON, correlation IDs | Vision §10 availability | — | tech_standards §5 |
 | … | | | | | |
 
+Inside a workspace (protocol §16), the workspace's reference architecture uses this same register
+with the five consistency layers (tech_baseline_template.md, Consistency Register), and an app's
+register only lists what differs from it.
+
 ## 10. Deployment Topology (summary)
 Environments and where each surface runs, at summary level. Detail is owned by platform-engineer
 in platform_foundations.md.

@@ -52,7 +52,7 @@ Read `SKILL_DIR/references/test_design_playbook.md` first.
 2. **Map levels per surface** using only the tools in the tech standards. Decide what each level must cover, so each behavior is tested once at the cheapest level that can prove it (testing pyramid).
 3. **Define acceptance tests:** how each `AC-n` becomes a test, the tagging convention, and when manual verification is allowed (rarely, always with a reason).
 4. **Pick the critical journeys** for end-to-end tests: few, cross-surface, from the core job-to-be-done.
-5. **Integrations:** the backend ↔ clients contract approach and old-client compatibility (with `release-manager`); per third party, sandbox vs double vs recorded responses and the failure modes covered.
+5. **Integrations:** the backend ↔ clients contract approach and old-client compatibility (with `release-manager`); per third party, sandbox vs double vs recorded responses and the failure modes covered. Inside a workspace, also: a feature built against a `contract` dependency (protocol §15) uses a test double of that approved contract, and its tests must pass against the real implementation before merge; a shared project's major runs its consumers' suites on `latest` before merge.
 6. **Data, environments, gates, flaky policy, reporting**, as in the template. Agree the CI time budget with `platform-engineer`.
 7. Draft with `TEMPLATES/test_strategy_template.md`, every choice `**[PROPOSED]**` with its rationale. Review in chunks for `production`, remove the tags, save at `<docs_root>/quality/test_strategy.md` stamped, and apply `test_strategy: approved (YYYY-MM-DD)` in `SDLC.md` (status bookkeeping, protocol §6: no second confirmation).
 

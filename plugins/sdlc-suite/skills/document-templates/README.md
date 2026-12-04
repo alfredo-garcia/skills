@@ -3,7 +3,7 @@
 This folder isn't a workflow. It carries an inert `SKILL.md` (`disable-model-invocation: true`, `user-invocable: false`) only so it installs next to the real skills: `product-manager`, `tech-lead`, `qa-engineer`, `engineering-lead`, `ux-designer`, `platform-engineer`, `release-manager` and `document-manager`. It holds everything those skills share, defined once:
 
 1. **The Project Context Protocol** (`project_context_protocol.md`): how every skill finds the current project, what it must read and respect, how projects stay isolated from each other, the Phase 0 order, and the gates. **Every skill runs this as its Step 0.**
-2. **Shared scripts** (`scripts/`): `project_context.sh` resolves the project and inventories it; `next_feature_id.sh` mints or looks up Feature IDs and `next_adr_id.sh` numbers ADRs, both counting every branch; `list_handoffs.sh` lists the features ready for development across branches (all read-only); `gh_labels.sh` prints, or with `--apply` creates, the SDLC's GitHub labels (only after the user approves).
+2. **Shared scripts** (`scripts/`): `project_context.sh` resolves the project and inventories it; `next_feature_id.sh` mints or looks up Feature IDs and `next_adr_id.sh` numbers ADRs, both counting every branch; `list_handoffs.sh` lists the features ready for development across branches, with `BLOCKED_BY` and cycles (`--workspace` for every project); `workspace_context.sh` resolves a workspace session; `workspace_registry.sh` generates the project registry; `workspace_board.sh` shows every feature in flight; `workspace_health.sh` gathers health evidence; `check_pr_scope.sh` is the CI check "one PR, one project" (all read-only; `ws_lib.sh` holds their shared helpers); `gh_labels.sh` prints, or with `--apply` creates, the SDLC's GitHub labels (`--workspace` adds the kind labels; only after the user approves).
 3. **Document templates**: the structure of every document type the suite produces.
 
 ## The one rule
@@ -12,7 +12,9 @@ This folder isn't a workflow. It carries an inert `SKILL.md` (`disable-model-inv
 
 ## Monorepos and shared pieces
 
-A repo may contain several projects, each with its own `SDLC.md` (`type: app` or `type: shared`). Apps keep all their own docs and never read each other. A shared piece (ui-kit, auth, logs…) is consumed like an external library: apps declare it in `shared_deps` and may read only the files it lists in `public_docs`. There are no versions: shared changes are classified as breaking or not in their changelog, and the script warns each consumer about breaking changes since its last contract review. Feature IDs are qualified as `<project_id>/<id>` in git and conversation. Full rules: `project_context_protocol.md` §10.
+A repo may contain several projects, each with its own `SDLC.md` (`type: app` or `type: shared`). Apps keep all their own docs and never read each other. A shared piece (ui-kit, auth, logs…) is consumed like an external library: apps declare it in `shared_deps` and may read only the files it lists in `public_docs`. Shared pieces follow semver: consumers use `latest` by default and may pin a published version (with a reason and a review date); breaking changes are majors with a migration guide, and CI tests every consumer before merging. Feature IDs are qualified as `<project_id>/<id>` in git and conversation. Full rules: `project_context_protocol.md` §10.
+
+**Workspaces.** A monorepo can add a `WORKSPACE.md` at its root: a common strategy, a technical baseline every project inherits live (T1 invariant / T2 default stack, deviable per surface by ADR / T3 project), a UI baseline, a common platform and release policy (workspace Phase 0, W.1–W.5), owners for the root zones, a `ws/<id>` change flow, kind labels in GitHub and a generated registry. Full rules: `project_context_protocol.md` §16.
 
 ## Locating this library from a skill
 
@@ -24,6 +26,10 @@ Each skill refers to this folder as `${CLAUDE_SKILL_DIR}/../document-templates`.
 |---|---|---|
 | `project_context_protocol.md` | Rules every skill follows (not a document type) | n/a |
 | `sdlc_config_template.md` | Project config + `CLAUDE.md` snippet | `SDLC.md`, `CLAUDE.md` |
+| `workspace_config_template.md` | Workspace config + root `CLAUDE.md` snippet | `WORKSPACE.md`, root `CLAUDE.md` |
+| `strategy_template.md` | Workspace Strategy (W.1) | `<ws docs_root>/strategy/strategy.md` |
+| `tech_baseline_template.md` | Workspace technical baseline (W.2) and the project delta | `<ws docs_root>/architecture/tech_baseline.md` |
+| `workspace_change_template.md` | Spec of a workspace change (`ws/<id>`) | `<changes_root>/<id>_<slug>.md` |
 | `product_vision_template.md` | Product Vision (Phase 0.1, apps) | `<docs_root>/product/product_vision.md` |
 | `shared_charter_template.md` | Shared Charter (Phase 0.1, shared projects) | `<docs_root>/product/shared_charter.md` |
 | `contract_template.md` | Public contract of a shared project | `<docs_root>/contract.md` |

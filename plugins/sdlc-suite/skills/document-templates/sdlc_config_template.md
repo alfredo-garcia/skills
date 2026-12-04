@@ -10,6 +10,8 @@
 >
 > **Surfaces:** what the product ships as. `backend` (APIs, services), `web`, `android`, `ios`, `cli`, `worker` (jobs/consumers without an API). UI surfaces are `web`, `android`, `ios`. Surfaces are targets; *how* each is built (native Kotlin/Swift vs a cross-platform framework, SSR vs SPA, etc.) is a tech-lead decision.
 >
+> **Inside a workspace** (a repo with `WORKSPACE.md`, protocol §16): any key left out of this file (docs_language, rigor, work_tracker, decision_label, decision_assignee, technical_decisions, code_gate) is inherited from `WORKSPACE.md`; Project Init writes only what is the project's own. Shared projects' `project_id` starts with the workspace `shared_prefix`.
+>
 > **Types:** `app` is a product with users. `shared` is a piece that other projects in the same repo consume as if it were an external library (ui-kit, auth, logging, platform utilities). It has its own documentation and its own lifecycle, and it exposes only its `public_docs` to consumers. See `project_context_protocol.md` §10.
 
 ---
@@ -26,6 +28,8 @@
 ## Project
 - project_id: my-project            # kebab-case, unique in the repo and among your projects; stamped in every doc
 - type: app                         # app | shared  (shared = a piece other projects in the repo consume: ui-kit, auth, logs…)
+- shared_layer: none                # type: shared only, in a workspace: domain (identity, payments…) | base (ui-kit, observability…)
+                                    # dependency direction: apps → domain → base (protocol §16)
 - name: My Project
 - docs_language: es                 # language for all document prose (es, en, …)
 - rigor: personal                   # personal | production   (see Rigor in the notes above)
@@ -51,6 +55,9 @@
 ## Shared dependencies (type: app only)
 - shared_deps: none                 # comma-separated, paths RELATIVE TO THE GIT REPO ROOT, each optionally @YYYY-MM-DD
                                     # = date you last reviewed its contract, e.g. packages/ui-kit@2026-10-28, packages/auth@2026-10-28
+
+# Pins (exception; the default is `latest` = workspace HEAD). One line per pinned dependency (protocol §10):
+# - pin: packages/ui-kit ^1 review:2027-03-01 reason: migration to v2 waits for the redesign
 
 ## Public docs (type: shared only)
 - public_docs: docs/contract.md     # comma-separated, relative to THIS project; the ONLY files consuming apps may read
@@ -98,8 +105,10 @@
 ## Work tracking
 - work_tracker: github                # github | none — see work_tracking_guide.md
 - github_repo: origin                 # owner/name, or "origin" to use the repo's origin remote
-- external_epics: jira                # where epics live (free text; no integration, pasted manually)
+- external_epics: none                # none = ideas and initiatives live in GitHub (protocol §13); legacy: name of an external tool
 - decision_label: needs-decision      # label for issues waiting for the user's decision or approval
+- decision_assignee: @me              # who gets ASSIGNED those issues (GitHub notifies natively); @me = the authenticated gh user
+- ci_mode: per_task                   # per_task | hybrid | feature_only (protocol §8). Inside a workspace it's set in WORKSPACE.md
 
 ## Subagents (Claude Code)
 - subagents: none                   # none | comma-separated agent names created by tech-lead Mode D in .claude/agents/

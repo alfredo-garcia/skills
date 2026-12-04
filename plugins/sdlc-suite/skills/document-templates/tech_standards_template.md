@@ -21,6 +21,13 @@
 > Status: Draft / Approved (YYYY-MM-DD)
 > Derived from: `product/product_vision.md` (approved YYYY-MM-DD), `architecture/hl_architecture.md`
 > Change process: ADR via tech-lead (see §16) · Enforcement: §17
+> Inherits: none / workspace tech_baseline (live) — approved YYYY-MM-DD   (protocol §16)
+
+<!-- Inside a workspace this document is a DELTA over the baseline (tech_baseline_template.md):
+     a "Deviations" table first (T2 rules this project changes, per surface, each with an accepted
+     ADR, what is lost and what is kept), then sections 1–17 with the same numbers, each saying
+     "Inherited (baseline §N)" or adding this project's own (T3) rules. T1 rules are never
+     changed here. -->
 
 ## 1. Stack Overview
 | Surface / layer | Choice | Version policy | Why (vision driver / ADR) | Detail in |

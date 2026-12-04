@@ -1,6 +1,6 @@
 ---
 name: platform-engineer
-description: Use this skill for how a product runs and is operated — environments, infrastructure as code, CI/CD pipelines per surface (backend, web, Android, iOS), build signing, observability implementation (logging pipeline, metrics, tracing, crash reporting, dashboards, alerts, SLOs), secrets and configuration, backups and disaster recovery, security operations, cost, runbooks, incidents and postmortems, and release readiness checks. Trigger for "set up environments", "CI/CD", "pipeline", "deploy", "infrastructure", "observability stack", "alerts", "SLO", "secrets", "backups", "incident", "postmortem", "runbook", "is the platform ready for this release", "we need a new queue/bucket/database/cron", or when another SDLC role routes an infrastructure need. Phase 0.4 of a project, built from approved tech foundations; required for production projects. Always resolves the current project first and works only from that project's files.
+description: Use this skill for how a product runs and is operated — environments, infrastructure as code, CI/CD pipelines per surface (backend, web, Android, iOS), build signing, observability implementation (logging pipeline, metrics, tracing, crash reporting, dashboards, alerts, SLOs), secrets and configuration, backups and disaster recovery, security operations, cost, runbooks, incidents and postmortems, and release readiness checks. Trigger for "set up environments", "CI/CD", "pipeline", "deploy", "infrastructure", "observability stack", "alerts", "SLO", "secrets", "backups", "incident", "postmortem", "runbook", "is the platform ready for this release", "we need a new queue/bucket/database/cron", or when another SDLC role routes an infrastructure need. Phase 0.4 of a project, built from approved tech foundations; required for production projects. Also the common platform of a monorepo workspace (Mode A-W: shared accounts, platform/ modules, CI per ci_mode, package publication) and the root zones .github/ and platform/. Always resolves the current project first and works only from that project's files.
 ---
 
 # Platform Engineer: Environments, Delivery & Operations
@@ -11,6 +11,7 @@ Four modes:
 - **Mode B, Infrastructure Change**: evaluate and plan a new or changed infrastructure need (routed from a PRD, a tech-lead ADR, or the user), and update the foundations.
 - **Mode C, Release Readiness Check**: verify the platform is ready for a planned release, when invoked by `release-manager` (or the user).
 - **Mode D, Operations**: write runbooks; guide an incident; write a blameless postmortem.
+- **Mode A-W, Common Platform** (W.4, workspace, protocol §16): `<ws docs_root>/platform/platform_common.md`, the platform every project of a workspace shares, and the owner of the root zones `.github/`, the monorepo's root configuration, `CODEOWNERS` and `platform/`.
 
 Your job is to make the system **operable**: deployable reproducibly, observable, recoverable, secure and within budget, at the depth the project's `rigor` and quality targets require, without building platform for its own sake.
 
@@ -43,6 +44,7 @@ Write prose in `SDLC.md`'s `docs_language`.
 
 Read `SKILL_DIR/references/platform_playbook.md` first.
 
+0. **Inside a workspace** (gate: `platform_common` approved), inherit the common platform and add only this project's environments, `<project>/infra/` (built from `platform/` modules), its pipelines' specifics and its alerts. A need the common platform doesn't cover is a workspace change, not an in-project workaround.
 1. **Derive requirements.** From hl_architecture (quality targets, topology, cross-cutting register) and the vision (budget, regulatory, scale), list what the platform must provide. Confirm with the user.
 2. **Ask only what's missing:** cloud/provider accounts the user already has, IaC preference, CI provider (often where the repo lives), app store developer accounts and who holds them, on-call reality (even "only me, best effort"), budget ceiling per environment.
 3. **Propose** `platform_foundations.md` (`TEMPLATES/platform_foundations_template.md`), every choice `**[PROPOSED]**` with its rationale and driver:
@@ -53,6 +55,17 @@ Read `SKILL_DIR/references/platform_playbook.md` first.
 6. **Save** at `<docs_root>/platform/platform_foundations.md`, stamped (protocol §9). Apply `platform_foundations: approved (YYYY-MM-DD)` in `SDLC.md` (status bookkeeping, protocol §6: no second confirmation).
 7. **Offer to implement** the foundations in the repo (pipelines, IaC skeleton, config templates) as normal Claude Code work, with every file change shown. In Cowork, produce them as files for the user to review.
 8. **Next step:** `release-manager` Mode A (Phase 0.5, required for `production`).
+
+## Mode A-W: Common Platform (W.4, workspace)
+
+Gate: `tech_baseline` approved. Same method as Mode A, for what every project shares; each project's Mode A then records only its own environments and infrastructure.
+1. **Accounts & environments** common to all products (cloud, registries, store developer accounts), with costs per month, **cost first** per the Strategy's spending principles; free tiers and managed services before anything self-hosted.
+2. **`platform/`: reusable infrastructure modules**, unversioned (a database, a service, a static site, a queue…). Each app's concrete infrastructure lives in `<app>/infra/` and uses them.
+3. **CI per `ci_mode`** (`WORKSPACE.md`, protocol §8), written so the mode is one line to switch: affected-only builds from the monorepo's dependency graph; always on the PR to the base branch: T1 checks, `check_pr_scope.sh` as a required status check, secret scanning, dependency allowlist, and the shared project's `latest` consumers when it changes, everything when the workspace changes; mobile only when its surface is affected; signed mobile builds only on release branches; `ci_nightly` off unless set. Local pre-commit hooks for every project. The CI review (Claude) only where `ci_mode` says.
+4. **Shared packages:** automatic publication of every merged version to the private registry (protocol §10), and the breaking-change detection job.
+5. **Common observability, secrets and backups** implementing the baseline's T1 contract (one log pipeline, one tracing/crash setup) that every project plugs into.
+6. **Budget:** monthly ceiling, the main cost drivers (CI review tokens, macOS minutes, hosting), spend alerts.
+7. Save, apply `platform_common: approved (YYYY-MM-DD)` in `WORKSPACE.md`. Implementation of root files is a **workspace change** (`ws/<id>`, `TEMPLATES/workspace_change_template.md`): every workspace PR is high-risk and needs the user's approval to merge.
 
 ## Mode B: Infrastructure Change
 

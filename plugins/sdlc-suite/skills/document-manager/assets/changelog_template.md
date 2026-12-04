@@ -2,8 +2,11 @@
 
 > Project: `<project_id>`
 > Merged: [PR / commit hash into <base_branch>, or "confirmed by user on <date>"]
+> Bump: n/a   <!-- shared projects only: patch | minor | major (semver, protocol §10) -->
+> Version: n/a   <!-- shared projects only: the version this change released, e.g. 2.0.0 -->
 > Breaking: no   <!-- shared projects only: yes | no. Keep this exact line format, the script reads it -->
-> Consumers affected: n/a   <!-- shared projects only, when Breaking: yes: project_ids + what each must do -->
+> Consumers affected: n/a   <!-- shared projects only, when Breaking: yes: project_ids + migrated in this PR / pinned to <range> -->
+> Consumer impact: n/a   <!-- shared projects only, when Breaking: yes: technical | user-visible (user-visible = consumer pinned + issue opened) -->
 > Source PRD: `<feature-id>_<feature-slug>_prd.md`
 > Source UX Flow: `<feature-id>_<feature-slug>_ux_flow.md`
 > Master doc file(s) touched: [list, e.g. `docs/functional/domains/checkout.md`, `docs/functional-spec.md` (Domain Map)]
@@ -33,6 +36,10 @@ Anything from the UX Flow doc's "Deviations from PRD (Approved)" section that is
 
 | PRD said | We documented instead | Why / who approved |
 |---|---|---|
+
+## Migration Guide (shared projects, Bump: major)
+
+Step by step what a consumer changes to move to this major, with before/after snippets of the public surface. *(State "n/a" for non-breaking changes.)*
 
 ## Open Questions / Follow-Ups
 

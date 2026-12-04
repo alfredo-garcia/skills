@@ -36,7 +36,7 @@ Exactly these six fields, in this order, no additional sections:
 
 > Project: `<project_id>`
 > MVP: yes / no (Product Vision §5/§7) — Backlog item: [# or "new, not in backlog"]
-> Epic: [external key, e.g. ABC-123, or none] · Issue: [#n of the `[Feature]` issue, or n/a]
+> Initiative: [#n of the `[Iniciativa]` issue, or none] · Issue: [#n of the `[Feature]` issue, or n/a]
 
 * **Feature Name:** [Short but clear name/description of the feature.]
 

@@ -18,6 +18,7 @@ Twelve sections, in this order. Prose in the project's `docs_language`. A sectio
 # Product Vision: [Product Name]
 
 > Project: `<project_id>`
+> Strategy: workspace strategy approved YYYY-MM-DD / n/a (no workspace)
 > Status: Draft / Approved (YYYY-MM-DD)
 > Last material change: YYYY-MM-DD
 
@@ -55,6 +56,7 @@ yet; IDs are minted when product-manager Mode A defines each one.
 |---|---|---|---|---|---|
 
 ## 8. Product Principles
+<!-- Inside a workspace: only the principles this product ADDS to the strategy's §3; never one that contradicts it. -->
 3-5 short rules that settle trade-offs (e.g. "offline first, sync later"; "fewer options, good
 defaults"). These guide product-manager and ux-designer when the docs are silent.
 
