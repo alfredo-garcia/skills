@@ -42,3 +42,16 @@ The question bank for building a Product Vision. Pick the questions that expose 
 - Scale & quality has real numbers, or an explicit "unknown, assume small".
 - Out of scope names the most tempting deferrals.
 - No technology choices anywhere (those are tech-lead's job); technology *constraints* are fine in §9.
+
+## Strategy (Mode W, workspace)
+- What should this workspace be in 2–3 years? Separate the dream from the realistic plan (products, markets, revenue order of magnitude).
+- What must an idea show before it becomes a new product? Who decides, with what evidence?
+- When do you freeze or close a product? Name the signal and the deadline now, before any product exists.
+- Which product principles hold for every product, and which wins when two conflict?
+- How will products charge (subscription, fee per transaction, in-app)? Do store rules apply (in-app purchases for digital goods)?
+- First market, expansion options, and what they imply (languages, currencies, privacy laws, invoicing).
+- Brand: does each product stand alone, or under a common brand?
+- Reuse: what must be identical everywhere (tier 1), what is a default a product may change (tier 2), what is each product's own? Shared pieces only for a named product's need.
+- Who builds, who decides, what is always approved by you (product, money, accounts, high-risk changes)?
+- Budget per phase; what are you willing to pay for, and when (CI speed, monitoring, paid tiers)?
+- What went wrong in past attempts, and how should this setup prevent it?

@@ -28,7 +28,10 @@ Release IDs used in release records (e.g. `2026.11.1` or per-surface versions).
 
 ## 2. Branching & Release Strategy
 Trunk-based or release branches, tagging, how hotfix branches work. Must match SDLC.md
-`base_branch`, `branch_pattern`, `commit_tag`.
+`base_branch`, `branch_pattern`, `commit_tag`, and the CI mode (`ci_mode`, protocol §8): with
+`hybrid` / `feature_only`, task PRs target the feature branch and each feature has one PR to
+`base_branch`. Signed mobile builds run only on release branches. Inside a workspace this
+section inherits the release policy (W.5) and lists only differences.
 
 ## 3. Cadence & Release Train
 Continuous for backend/web? Fixed train for mobile? Code freeze rules.

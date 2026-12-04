@@ -37,6 +37,8 @@ Fifteen sections, in this order. Every section should have real content, or expl
 > Prototype (ux-designer): required / signed off (YYYY-MM-DD) / exempt (YYYY-MM-DD): reason / n/a (no UI surface)
 >   (exempt only by the user's explicit decision; required by default for any feature touching a UI surface)
 > Source feature doc: `<feature-id>_<feature-slug>.md`
+> Initiative: [#n of the `[Iniciativa]` issue, or none]
+> Consumer migration: no   <!-- shared projects only: yes when this feature's PR migrates consumers of a breaking change (protocol §10) -->
 > Master doc referenced: `[path to functional spec found in repo]`
 > Handoff: n/a / ready for development (YYYY-MM-DD) · picked up (YYYY-MM-DD)   (protocol §15)
 > Status: Draft / Reviewed / Approved
@@ -115,6 +117,17 @@ doc rather than inventing the missing detail.
   multi-surface release, forced update, store-facing changes — or "none".
 - Anything blocking or blocked by this work.
 
+### Depends on (protocol §15)
+One row per dependency on another feature or workspace change, qualified. `hard` (default) = can't
+start building until it's merged; `contract` = can start against a test double once its PRD is
+approved, can't merge until it's merged. Scripts read this table: keep the first two columns exact.
+
+| Feature | Type | What this needs from it | Contract section |
+|---|---|---|---|
+| `<project_id>/<id>` | hard / contract | … | e.g. `shared-identity` contract §3 |
+
+(or "none")
+
 ## 13. Assumptions & Open Questions
 - Every assumption made to fill a gap the feature doc left open, listed explicitly so a human can
   confirm or correct it.
@@ -145,6 +158,7 @@ One document that replaces the feature doc + PRD pair. Aim for one or two screen
 > Surfaces touched: [from SDLC.md surfaces]
 > Prototype (ux-designer): required / signed off (YYYY-MM-DD) / exempt (YYYY-MM-DD): reason / n/a (no UI surface)
 > Source feature doc: n/a (PRD lite)
+> Initiative: [#n of the `[Iniciativa]` issue, or none]
 > Handoff: n/a / ready for development (YYYY-MM-DD) · picked up (YYYY-MM-DD)   (protocol §15)
 > Status: Draft / Approved
 
@@ -171,7 +185,8 @@ referencing ui_standards and existing patterns. Or "n/a".
 
 ## 7. Edge Cases & Dependencies
 The non-happy paths that matter, and the modules/features/shared deps this touches (one line each).
-Platform or release needs, or "none".
+Platform or release needs, or "none". Dependencies on other features use the same "Depends on" table
+as the full PRD §12 (`| <project_id>/<id> | hard / contract | … | … |`), or "none".
 
 ## 8. Open Questions
 Anything deferred by the user. Empty is fine.

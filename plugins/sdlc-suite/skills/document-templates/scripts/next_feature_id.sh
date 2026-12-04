@@ -30,11 +30,12 @@ probe="$(cd "$probe" && pwd -P)"
 d="$probe"; FOUND=""
 while :; do
   [ -f "$d/SDLC.md" ] && { FOUND="$d"; break; }
+  [ -f "$d/WORKSPACE.md" ] && { FOUND="$d"; break; }   # workspace changes (changes_root), protocol §16
   [ "$d" = "/" ] && break
   d="$(dirname "$d")"
 done
 if [ -z "$FOUND" ]; then
-  echo "ERROR: '$FEATURES_ROOT' is not inside a project (no SDLC.md above it). Resolve the project first (project_context.sh)."
+  echo "ERROR: '$FEATURES_ROOT' is not inside a project or workspace (no SDLC.md / WORKSPACE.md above it). Resolve the project first (project_context.sh)."
   exit 3
 fi
 
@@ -81,7 +82,11 @@ LOCAL=""
 [ -d "$FEATURES_ROOT" ] && LOCAL="$(find "$FEATURES_ROOT" -maxdepth 1 -type f -name '[0-9][0-9][0-9]_*.md' -exec basename {} \; 2>/dev/null)"
 BRANCHES="$(branch_files)"
 # A feature branch reserves its ID as soon as it exists, even before its first commit of a doc
-PID="$(grep -E '^[[:space:]]*-[[:space:]]+project_id:' "$FOUND/SDLC.md" | head -1 | sed -E 's/^[^:]*:[[:space:]]*//; s/[[:space:]]+#.*$//')"
+if [ -f "$FOUND/SDLC.md" ]; then
+  PID="$(grep -E '^[[:space:]]*-[[:space:]]+project_id:' "$FOUND/SDLC.md" | head -1 | sed -E 's/^[^:]*:[[:space:]]*//; s/[[:space:]]+#.*$//')"
+else  # workspace changes: branches ws/<id>-<slug>
+  PID="$(grep -E '^[[:space:]]*-[[:space:]]+workspace_id:' "$FOUND/WORKSPACE.md" | head -1 | sed -E 's/^[^:]*:[[:space:]]*//; s/[[:space:]]+#.*$//')"; PID="${PID:-ws}"
+fi
 if [ -n "$GR" ] && [ -n "$PID" ]; then
   BRANCHES="$BRANCHES
 $(git -C "$GR" for-each-ref --format='%(refname:short)' refs/heads refs/remotes 2>/dev/null \

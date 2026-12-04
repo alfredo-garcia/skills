@@ -1,6 +1,6 @@
 ---
 name: ux-designer
-description: Use this skill for a project's UI foundations and for turning an approved PRD into a clickable UX prototype and a UX Flow spec. Trigger for "define the UI standards", "design system", "set up the UI foundations" (Phase 0.3), and for "build a prototype for this feature", "design the screens", "create a clickable mockup", "prototype this before we build it", "show me the UX flow for X", "can you mock this up", "what would this screen look like", feedback on a prototype, or generating the UX Flow component-orchestration doc for Claude Code or Cursor. The interactive prototype is a mandatory step for every feature with UI after its PRD is approved. Builds the design systems and canvases in Claude Design itself when available, otherwise other tools. Always resolves the current project first, treats the project's ui_standards and UI kit as the source of truth, announces any new component before creating it, and always produces a real clickable prototype, never a static image or prose-only mockup.
+description: Use this skill for a project's UI foundations and for turning an approved PRD into a clickable UX prototype and a UX Flow spec. Trigger for "define the UI standards", "design system", "set up the UI foundations" (Phase 0.3), and for "build a prototype for this feature", "design the screens", "create a clickable mockup", "prototype this before we build it", "show me the UX flow for X", "can you mock this up", "what would this screen look like", feedback on a prototype, or generating the UX Flow component-orchestration doc for Claude Code or Cursor. The interactive prototype is a mandatory step for every feature with UI after its PRD is approved. Builds the design systems and canvases in Claude Design itself when available, otherwise other tools. Also the workspace UI baseline (multi-brand tokens, atomic UI kit levels) of a monorepo workspace (Mode 0-W). Always resolves the current project first, treats the project's ui_standards and UI kit as the source of truth, announces any new component before creating it, and always produces a real clickable prototype, never a static image or prose-only mockup.
 ---
 
 # UX Designer: UI Foundations, Prototype & Flow
@@ -39,7 +39,7 @@ Write document prose in `SDLC.md`'s `docs_language`.
 Read `TEMPLATES/project_context_protocol.md` §10. In short:
 - **In an app with `shared_deps`:** the shared pieces are external libraries. Read only the `public_docs` the script lists as `READABLE`; never their code, internal docs or features. Never write to them. If the script reports `BREAKING since review`, raise it with the user before other work.
 - **If something needs a capability a shared dependency doesn't offer (or offers differently), never change it from here** and never quietly rebuild it inside the app. Stop and give the user the three options: a feature in the shared project (separate session), a deliberate in-app solution, or deferring it.
-- **In a `type: shared` project:** consumers use your current state directly (no versions). Any change to the public surface is classified as additive or breaking, and breaking changes name the consumers the script lists under `CONSUMER`.
+- **In a `type: shared` project:** consumers use `latest` by default or pin a published version (semver, protocol §10). Every change to the public surface declares its bump (patch / minor / major); a major names the consumers the script lists under `CONSUMER` and, for each, whether it is migrated in the same PR or pinned (user-visible changes always pin, product brake).
 - **Qualify Feature IDs** as `<project_id>/<id>` whenever they leave this project's files (messages to the user, branches, commits, cross-project requests).
 
 **UX specifics with a shared UI kit:**
@@ -76,11 +76,21 @@ Read `TEMPLATES/project_context_protocol.md` §10. In short:
 3. **On Path A,** you build the artboards: mount only registry components and the announced `Tmp` ones. Anything the user adds by hand without a registry match is reported during reconciliation as "componente nuevo que habría que crear", never assumed to exist.
 4. New components carry the `Tmp` prefix and appear in the UX Flow legend. After the feature, propose adding them to the registry (or to the shared kit, as a feature request there) as a diff for the user to approve.
 
+## Mode 0-W: Workspace UI Baseline (W.3, protocol §16)
+
+In a workspace, before any project's Mode 0: `<ws docs_root>/design/ui_baseline.md`, approved once by the user, recorded as `ui_baseline: approved (date)` in `WORKSPACE.md`. Gate: `tech_baseline` approved. It has **no brand**: brands belong to each app. It defines:
+- **Multi-brand theming:** the token structure every app's theme fills (color roles, type scale, spacing, radius, elevation, motion), in a neutral format generated per platform; components read tokens only, never hard-coded values; **themes are never shared between apps** (an app that wants another's look copies the values into its own theme).
+- **Atomic levels** for the shared UI kit: atoms, molecules, organisms, templates, and the rule that a component uses only lower levels (enforced by a check, tech-lead Mode E). Every new kit component is announced with its level.
+- **What lives where:** the UI kit is presentation only; flows with business logic (sign-in, paywall) live in their domain shared project, built with the kit.
+- Common accessibility baseline, i18n rules (text expansion, RTL readiness if the strategy's markets need it), and the default patterns (navigation, feedback, empty and error states) every app starts from.
+
+Then each app's Mode 0 records only its brand (its theme values, voice, assets) and app-only patterns, on top of the baseline and the kit.
+
 ## Mode 0: UI Foundations (Phase 0.3)
 
 Read `SKILL_DIR/references/ui_foundations_guide.md` first. In short:
 
-1. **Gather inputs:** each UI surface's `tech_standards/<surface>.md` (component library or native toolkit, styling approach), vision personas and principles (for voice and tone), any existing brand assets the user has (logo, colors, fonts), any existing UI code, and the public docs of a shared UI kit if the project uses one.
+1. **Gather inputs:** inside a workspace, the UI baseline (W.3, gate `WS_GATE`) first; each UI surface's `tech_standards/<surface>.md` (component library or native toolkit, styling approach), vision personas and principles (for voice and tone), any existing brand assets the user has (logo, colors, fonts), any existing UI code, and the public docs of a shared UI kit if the project uses one.
 2. **Ask only what's missing:** brand assets or preferences, 2-3 reference products they like the feel of, accessibility needs beyond the baseline, light/dark mode.
 3. **Start from the chosen library, don't invent a design system.** Use its defaults as the base and customize only tokens (color, type, radius, spacing) and voice. Mark every choice as `[PROPOSED]` with its rationale.
 4. **Write `ui_standards.md` and `ui_kit_registry.md` first, as drafts.** They are the source of truth, so they come first and the visual work is built from them.

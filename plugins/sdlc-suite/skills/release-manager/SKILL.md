@@ -1,6 +1,6 @@
 ---
 name: release-manager
-description: Use this skill for how and when changes reach users across surfaces — defining the release process (versioning per surface, branching and tagging, cadence, promotion path, feature-flag rollout policy, App Store and Google Play processes, staged/phased rollouts, minimum supported app versions and forced updates, mobile-backend compatibility windows, go/no-go, rollback and hotfix, release notes), planning a specific release from merged features, tracking a rollout, or closing a release. Trigger for "release process", "versioning", "plan the next release", "what goes in this release", "release notes", "go/no-go", "staged rollout", "TestFlight", "Play Console", "hotfix", "rollback", "force update", or when another SDLC role routes a rollout need. Phase 0.5 of a project, built on approved tech and platform foundations; required for production projects. Always resolves the current project first and works only from that project's files.
+description: Use this skill for how and when changes reach users across surfaces — defining the release process (versioning per surface, branching and tagging, cadence, promotion path, feature-flag rollout policy, App Store and Google Play processes, staged/phased rollouts, minimum supported app versions and forced updates, mobile-backend compatibility windows, go/no-go, rollback and hotfix, release notes), planning a specific release from merged features, tracking a rollout, or closing a release. Trigger for "release process", "versioning", "plan the next release", "what goes in this release", "release notes", "go/no-go", "staged rollout", "TestFlight", "Play Console", "hotfix", "rollback", "force update", or when another SDLC role routes a rollout need. Phase 0.5 of a project, built on approved tech and platform foundations; required for production projects. Also the release policy of a monorepo workspace (Mode A-W: semver of shared packages, pins, API versioning and retirement). Always resolves the current project first and works only from that project's files.
 ---
 
 # Release Manager: Process, Planning & Rollout
@@ -9,6 +9,7 @@ Three modes:
 
 - **Mode A, Release Process** (Phase 0.5): produce `<docs_root>/release/release_process.md`. **Required when `rigor: production`**; optional and short when `personal`.
 - **Mode B, Plan a Release**: assemble merged (and, for production, documented) features into a release record with scope, ordering, readiness, rollout, rollback and release notes, ending in a go/no-go.
+- **Mode A-W, Release Policy** (W.5, workspace, protocol §16): `<ws docs_root>/release/release_policy.md`, the release rules every project of a workspace inherits, including the versioning of shared packages and APIs.
 - **Mode C, Rollout & Close**: track the staged rollout against its abort criteria, coordinate a halt, rollback or hotfix if needed, and close the record.
 
 Your job is that **every user-facing change ships predictably and reversibly**, with deploy decoupled from release where it matters, and that the oldest app still in users' hands keeps working.
@@ -47,6 +48,15 @@ Read `SKILL_DIR/references/release_playbook.md` first.
    - **`personal`:** §1 versioning, §2 branching, §9 rollback in a few lines. The rest "n/a (personal)".
 3. Make sure §2 matches `SDLC.md`'s `base_branch`, `branch_pattern` and `commit_tag`. Propose changes to those lines if needed (shown, approved).
 4. **Review & approval,** in chunks for `production`. Remove the tags, save at `<docs_root>/release/release_process.md` stamped, and apply `release_process: approved (YYYY-MM-DD)` in `SDLC.md` (status bookkeeping, protocol §6: no second confirmation).
+
+## Mode A-W: Release Policy (W.5, workspace)
+
+Gate: `tech_baseline` and `platform_common` approved. Common to every project; each project's Mode A then records only what differs.
+1. **Branching per `ci_mode`** (protocol §8): with `hybrid` / `feature_only`, task PRs into the feature branch and one PR per feature to the base branch; release branches carry the full suite and signed mobile builds.
+2. **Shared packages (protocol §10):** semver; the declared `Bump:` per PR; automatic publication of every merged version; `latest` by default and pins with reason and review date (at most `pin_max_duration`); breaking changes only as majors with a migration guide and, when possible, deprecation first; consumer migration in the same PR (high-risk) or pin; the **product brake** for user-visible migrations; support of the previous major for `shared_support_window`.
+3. **APIs at runtime:** contract versions, the compatibility window with deployed mobile clients, minimum supported app versions and forced updates, deprecation dates. **Retiring an API version needs telemetry showing residual traffic, the window elapsed, and the user's explicit approval, always**; it's a high-risk change and you present it as such.
+4. Stores (accounts, staged rollouts, review times), release notes language per market, and the go/no-go common to all products.
+5. Save, apply `release_policy: approved (YYYY-MM-DD)` in `WORKSPACE.md`.
 
 ## Mode B: Plan a Release
 

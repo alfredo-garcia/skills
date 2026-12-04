@@ -26,6 +26,13 @@ A fitness function is an automated check that fails when the code drifts from an
 | Migrations | Backward-compatible with the running version (no drop/rename without the expand-contract steps) | Migration linting, review-only for complex cases |
 | Tests & traceability | Every acceptance criterion of the feature has a tagged test; no `skip`/`only` left; no test removed without approval | A small script over test tags (with qa-engineer); lint rules for skip/only |
 | Docs coherence | Each feature in the PR has an approved PRD; UI changes have a UX Flow or exemption | Checks wired in SDLC-04 (mechanical gates) |
+| **Project scope** (workspace) | A PR only touches the project its branch names (or only the workspace); consumer-migration exception with `migration:consumers` + `risk:high` | `TEMPLATES/scripts/check_pr_scope.sh` as a required status check |
+| **Dependency direction** (workspace) | `apps → shared (domain) → shared (base)`; no app imports another app; no shared piece imports an app; base never imports domain | The dependency-rule tool of each stack, configured from the registry (`shared_layer`) |
+| **No re-implementation** (workspace) | Apps don't import the third-party SDKs a shared piece wraps (auth, payments, logging…) | Banned-import lint rules per shared capability; exceptions only by a deviation ADR |
+| **UI kit hierarchy** (workspace) | A component imports only lower atomic levels (atom < molecule < organism < template); tokens only | Custom lint over the kit's folders + registry ↔ code check |
+| **Breaking-change detection** (shared) | The public surface diff (package API, API contract) is not larger than the declared `Bump:` | API-extractor-like or type-surface diff for packages; schema diff for APIs |
+| **Local hooks** (all) | Formatter, linter, types and affected unit tests run before every commit; `--no-verify` never used | Pre-commit hook manager of the stack; the reviewer flags `--no-verify` in history |
+| **Duplication between apps** (workspace, non-blocking) | Repeated code across apps is reported as a "candidate for shared" on the feature PR | A copy-paste detector over `apps_root` |
 
 ## Mode E steps (summary; full flow in SKILL.md)
 1. List every rule in core and surface standards; classify each as automatable / review-only / manual.
@@ -34,6 +41,10 @@ A fitness function is an automated check that fails when the code drifts from an
 4. Implement the configs in the repo (Claude Code), each referencing its rule; ask platform-engineer to wire them into CI (report mode first).
 5. Baseline existing violations (tracked, with a deadline), then switch to blocking.
 6. Keep it alive: every ADR that changes a rule updates §17; code-health audits drift later.
+
+## CI mode (protocol §8)
+
+Where each check runs follows `ci_mode`: with `hybrid`, task PRs run the fast families only (formatting, lint, types, affected unit tests, local-hook evidence); the feature PR to the base branch runs every blocking family, the scope check, the consumers on `latest` when a shared project changes, and the CI review. With `feature_only`, task PRs run nothing in CI. Release branches run everything plus signed mobile builds. Keep every check runnable locally, so agents catch failures before CI.
 
 ## Rigor
 - `personal`: formatter + linter + approved-dependency check, blocking on PR. Everything else is optional.

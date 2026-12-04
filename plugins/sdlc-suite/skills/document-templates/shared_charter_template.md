@@ -38,10 +38,17 @@ changes are handled without versions (see §6), and stability expectations per a
 Technical or platform limits it must respect so that every consumer can use it (runtimes,
 frameworks, platforms: web/mobile).
 
-## 6. Change Policy (no versions)
-Consumers use the current state of this project directly. Therefore:
-- Every merged change is classified in its changelog as breaking: yes/no.
-- A breaking change lists the affected consumers and what each must do.
+## 6. Change & Versioning Policy (protocol §10)
+- Semver. Every PR declares its bump (patch / minor / major); CI blocks a bump lower than the
+  breaking changes it detects. Every merged version is published, so consumers can pin it.
+- Consumers use `latest` by default; a pin is the exception, with a reason and a review date.
+- A breaking change is a major with a migration guide (deprecation first when possible). The same
+  PR migrates the consumers (consumer migration, high-risk) or pins them; a migration that changes
+  what a consumer's end users see is never done here: that consumer is pinned and gets an issue.
+- The previous major is supported (security and critical fixes) for the workspace's
+  `shared_support_window`.
+- API versions at runtime: a new major lives next to the old one; retiring one needs telemetry,
+  the compatibility window and the user's explicit approval.
 - Prefer additive changes; deprecate before removing whenever possible.
 
 ## 7. Open Questions
@@ -51,3 +58,4 @@ Consumers use the current state of this project directly. Therefore:
 - Every in-scope capability is needed by at least one named consumer (§2).
 - Out of scope names the most tempting extensions.
 - §6 is accepted explicitly by the user.
+- In a workspace: `project_id` carries the `shared_prefix`, and the charter states its layer (domain or base) and the dependency direction it respects (protocol §16).

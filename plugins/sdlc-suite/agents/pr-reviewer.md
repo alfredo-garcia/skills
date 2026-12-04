@@ -23,7 +23,7 @@ If the diff range is missing, derive it: `git merge-base <base_branch> HEAD` wit
 
 ## Procedure
 
-1. Read `SDLC.md`, then `tech_standards.md` (core, including §15 Definition of Done and §17 Enforcement Map) and the surface files for the surfaces touched.
+1. Read `SDLC.md`, then `tech_standards.md` (core, including §15 Definition of Done and §17 Enforcement Map) and the surface files for the surfaces touched. Inside a workspace (`WORKSPACE.md` at the repo root), also the workspace baseline (`<docs_root>/architecture/tech_baseline.md` and its surface files: `[T1]` rules can't be deviated; `[T2]` only with an accepted ADR in the project's "Deviations" table) and run `check_pr_scope.sh` from the suite's `document-templates/scripts/` on the diff.
 2. Read the feature's PRD, UX Flow (if any), test plan and implementation plan from `features_root` (`<id>_*_prd.md`, `_ux_flow.md`, `_test_plan.md`, `_impl_plan.md`).
 3. Read the review checklist and follow it.
 4. Read the diff. For every changed behaviour, map it to a requirement or acceptance criterion in the PRD. Flag code that implements nothing in the PRD (scope creep) and requirements the diff claims to deliver but does not.
