@@ -22,6 +22,7 @@ The reviewer reads the PR diff and description, the task row in the implementati
 ## Standards
 - The review-only rules from tech_standards §17 (Enforcement Map), one by one.
 - Definition of Done (§15): observability added (logs/metrics/traces per the standards), analytics events, flags, migrations safe.
+- **Quick actions catalog:** if the PR introduces a command a human runs by hand (start something, a maintenance task, a new script, a new package script meant to be run by hand), its action is added to the quick actions catalog (`tools/quick/actions.sh`; in a monorepo, the workspace's one) in the same PR, with `--needs`/`--cmd`/`--confirm` where they apply, and `quick --check` passes. Missing action: should-fix. A repo without `tools/quick/` yet: a nit pointing to `platform-engineer`.
 - No dependency outside the approved lists; no secrets.
 
 ## Compatibility & safety

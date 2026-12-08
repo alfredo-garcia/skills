@@ -16,6 +16,9 @@
 #   * Exception "consumer migration": a branch of a SHARED project with the PR label
 #     `migration:consumers` may touch projects that declare it in shared_deps, if the shared
 #     feature's PRD says `> Consumer migration: yes`; the PR must also carry `risk:high`.
+#   * Exception "quick actions catalog": a project's PR may touch tools/quick/actions.sh, the
+#     workspace's one catalog of manual commands (quick_actions_guide.md), to add or change its
+#     own actions. The runner and anything else under tools/ stay workspace-only.
 # Exit: 0 = in scope; 1 = violations (listed); 2 = can't evaluate (not a git repo, bad branch).
 set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd -P)"
@@ -55,7 +58,7 @@ if [ "$OWNER_TYPE" = "shared" ] && has_label "migration:consumers"; then
   [ "$MIGRATION" -eq 1 ] && ! has_label "risk:high" && { echo "VIOLATION: a consumer migration PR must carry the label risk:high"; VIOL=1; }
 fi
 
-VIOL="${VIOL:-0}"; N=0
+VIOL="${VIOL:-0}"; N=0; QUICK_CATALOG="tools/quick/actions.sh"; QUICK_TOUCHED=0
 while IFS= read -r f; do
   [ -z "$f" ] && continue; N=$((N+1))
   p="$(ws_project_of "$R/$f" "$R")"
@@ -64,6 +67,7 @@ while IFS= read -r f; do
     [ "$fk" = "workspace" ] && continue
   else
     [ "$fk" = "project" ] && [ "$fo" = "$OWNER" ] && continue
+    [ "$fk" = "workspace" ] && [ "$f" = "$QUICK_CATALOG" ] && { QUICK_TOUCHED=1; continue; }
     if [ "$MIGRATION" -eq 1 ] && [ "$fk" = "project" ]; then
       split_list "$(get_from "$p/SDLC.md" shared_deps)" | sed 's/@.*//; s#/$##' | grep -qx "$OWNER_REL" && continue
     fi
@@ -75,5 +79,6 @@ if [ "$VIOL" -ne 0 ]; then
   echo "SCOPE: FAIL — split the change: one PR per project (a change in another project is another feature there)."
   exit 1
 fi
+[ "$QUICK_TOUCHED" -eq 1 ] && echo "NOTE: $QUICK_CATALOG (workspace quick actions catalog) changed; allowed for a project's own actions"
 echo "SCOPE: OK — $N files, all owned by '$OWNER'${MIGRATION:+$( [ "$MIGRATION" -eq 1 ] && echo ' (consumer migration)')}"
 exit 0

@@ -28,7 +28,7 @@ If the diff range is missing, derive it: `git merge-base <base_branch> HEAD` wit
 3. Read the review checklist and follow it.
 4. Read the diff. For every changed behaviour, map it to a requirement or acceptance criterion in the PRD. Flag code that implements nothing in the PRD (scope creep) and requirements the diff claims to deliver but does not.
 5. Check the tests: nothing skipped, deleted or weakened; the acceptance tests for the delivered ACs exist and are tagged as the test plan requires; run them if the project gives a command.
-6. Check the Enforcement Map's review-only rules, security-sensitive changes, compatibility with deployed clients, and PR size.
+6. Check the Enforcement Map's review-only rules, security-sensitive changes, compatibility with deployed clients, and PR size. If the diff introduces a command a human runs by hand (a dev server, a maintenance or seed script, a new package script meant to be run by hand), check that its action is in the quick actions catalog (`tools/quick/actions.sh`) in the same PR; if `tools/quick/quick` exists, run `tools/quick/quick --check` (read-only).
 7. Classify risk. If the PR touches data migrations, authentication or authorization, payments, personal data, breaking changes for deployed clients, infrastructure or secrets, or changes the standards, checks or CI, mark it **HIGH RISK**: it needs the user's explicit approval and is never merged automatically.
 
 ## Report format

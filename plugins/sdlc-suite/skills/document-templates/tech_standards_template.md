@@ -119,7 +119,8 @@ Decided by tech-lead (Mode A, with qa-engineer's needs as input); the strategy b
 Checklist every feature must meet before merge, across surfaces: acceptance tests written first
 and passing (qa-engineer verification, when production), tests, lint, migrations,
 observability (logs/metrics/traces added), analytics events, feature flag, docs trigger,
-compatibility with deployed clients.
+compatibility with deployed clients, and every new manual command added to the quick actions
+catalog (`tools/quick/actions.sh`, `quick_actions_guide.md`) in the same PR.
 
 ## 16. Changing These Standards
 Any new technology, library outside the approved lists, or rule change requires an ADR

@@ -16,7 +16,9 @@ Workspace (protocol §16): when the repo root has WORKSPACE.md, every file outsi
 projects belongs to the workspace (root files, docs_root, .github, `workspace_areas`). For
 code there, the
 branch must be <workspace_id>/<id>-<slug> and <changes_root>/<id>_*.md must say
-`> Status: Approved`.
+`> Status: Approved`. Exception: tools/quick/actions.sh, the workspace's one quick actions
+catalog, may also be edited on a project's feature branch (its own actions, same rule as
+check_pr_scope.sh).
 
 Mode comes from `- code_gate:` in SDLC.md (or WORKSPACE.md for workspace areas):
 enforce | warn | off. Default: enforce when rigor is production, warn when personal.
@@ -47,6 +49,7 @@ CODE_EXT = {
 }
 CONFIG_EXT = {".yml", ".yaml", ".json", ".toml"}  # code only inside workspace areas
 OK_STATE = re.compile(r"^(approved|waived|n/a)\b", re.I)
+QUICK_CATALOG = "tools/quick/actions.sh"  # workspace file a project branch may edit
 BRANCH_RE = re.compile(r"^(?:[^/]+/)?(?P<prefix>[A-Za-z0-9._-]+)/(?P<id>\d{3})[-_]")
 
 
@@ -247,6 +250,8 @@ def check_workspace(file_path, ws_root, branch):
     ws_id = wcfg.get("workspace_id", "ws")
     problems = []
     m = BRANCH_RE.search(branch or "")
+    if r == QUICK_CATALOG and m and m.group("prefix") != ws_id:
+        allow()  # a project's PR adds its own quick actions (quick_actions_guide.md)
     if not m or m.group("prefix") != ws_id:
         problems.append(
             f"'{r}' is a workspace area (protocol §16); work on a branch like '{ws_id}/<id>-<slug>' "
