@@ -21,6 +21,10 @@
 ## 1. Environments
 Which environments exist (local, dev/preview, staging, production), purpose, who deploys,
 data in each (never production personal data outside production), promotion path.
+**Local development:** how a developer sets up the environment (setup script and its check
+mode) and the **quick actions catalog** `tools/quick/` (`quick_actions_guide.md`): where it
+lives (in a workspace, the one at the repo root) and its topics. The catalog itself is the
+list of manual commands; don't duplicate it here.
 
 ## 2. Infrastructure & Provisioning
 Cloud/provider accounts, regions, resources per surface (compute, databases, queues, storage,

@@ -54,6 +54,7 @@ Read `SKILL_DIR/references/platform_playbook.md` first.
 5. **Review & approval.** Present in chunks for `production` (environments & provisioning → CI/CD per surface → observability & SLOs → security, DR & cost). The user confirms each `[PROPOSED]`. Remove the tags.
 6. **Save** at `<docs_root>/platform/platform_foundations.md`, stamped (protocol §9). Apply `platform_foundations: approved (YYYY-MM-DD)` in `SDLC.md` (status bookkeeping, protocol §6: no second confirmation).
 7. **Offer to implement** the foundations in the repo (pipelines, IaC skeleton, config templates) as normal Claude Code work, with every file change shown. In Cowork, produce them as files for the user to review.
+   - **Quick actions catalog:** when you set up the development environment, also create `tools/quick/` per `TEMPLATES/quick_actions_guide.md`: the runner (`TEMPLATES/quick/quick`, copied as is), the catalog `actions.sh` from `TEMPLATES/quick/actions_template.sh` with the project's real manual commands in the four topics (infrastructure, Claude, tests & checks, manual tasks), each action with id, label, command and, where it applies, `--needs <path>`, `--cmd <executable>` or `--confirm`, a `README.md` with the maintenance rule, the PATH symlink in the setup script (or the README), and one line in the root README. Run `quick --check` and `quick -l` before showing it. **Inside a workspace** there's no project catalog: add this project's actions to the workspace's `tools/quick/actions.sh` (each with `--needs <project folder>`), in the project's own PR.
 8. **Next step:** `release-manager` Mode A (Phase 0.5, required for `production`).
 
 ## Mode A-W: Common Platform (W.4, workspace)
@@ -65,7 +66,8 @@ Gate: `tech_baseline` approved. Same method as Mode A, for what every project sh
 4. **Shared packages:** automatic publication of every merged version to the private registry (protocol §10), and the breaking-change detection job.
 5. **Common observability, secrets and backups** implementing the baseline's T1 contract (one log pipeline, one tracing/crash setup) that every project plugs into.
 6. **Budget:** monthly ceiling, the main cost drivers (CI review tokens, macOS minutes, hosting), spend alerts.
-7. Save, apply `platform_common: approved (YYYY-MM-DD)` in `WORKSPACE.md`. Implementation of root files is a **workspace change** (`ws/<id>`, `TEMPLATES/workspace_change_template.md`): every workspace PR is high-risk and needs the user's approval to merge.
+7. **Quick actions catalog (dev environment):** with the workspace's dev environment, create the **one** catalog of the whole workspace at the repo root, `tools/quick/` (`TEMPLATES/quick_actions_guide.md`): runner, `actions.sh` organized by topic (infrastructure, Claude, tests & checks, manual tasks; id, label, command and optionally `--needs`, `--cmd`, `--confirm`), README with the maintenance rule, and the PATH symlink in the workspace setup script. Actions of projects not created yet carry `--needs` on their folder. Projects never get a catalog of their own; they add their actions to this one.
+8. Save, apply `platform_common: approved (YYYY-MM-DD)` in `WORKSPACE.md`. Implementation of root files is a **workspace change** (`ws/<id>`, `TEMPLATES/workspace_change_template.md`): every workspace PR is high-risk and needs the user's approval to merge.
 
 ## Mode B: Infrastructure Change
 
@@ -105,6 +107,7 @@ If `SDLC.md` says `work_tracker: github`, follow `TEMPLATES/work_tracking_guide.
 - **Operable over impressive.** Managed and boring first; every component has an owner, a dashboard and a way back.
 - **Rigor sets the depth.** Production must have SLOs, alerts, tested restores, signing and cost control; personal keeps a minimal, safe baseline.
 - **No secrets in chat or files, ever.**
+- **Manual commands live in the catalog.** Runbooks, READMEs and your answers point to `quick <id>`; a new manual procedure (Mode B, Mode D) adds its action to `tools/quick/actions.sh` (protocol §5).
 - **Stay in your lane.** Code rules belong to `tech-lead`, rollout to `release-manager`.
 
 ## Reference files
@@ -114,4 +117,5 @@ If `SDLC.md` says `work_tracker: github`, follow `TEMPLATES/work_tracking_guide.
 - `TEMPLATES/platform_foundations_template.md`: output (with inline runbook and postmortem templates).
 - `TEMPLATES/hl_architecture_template.md`, `tech_standards_template.md`, `tech_standards_surface_template.md`, `release_record_template.md`: inputs.
 - `SKILL_DIR/references/platform_playbook.md`: depth per rigor and per-surface delivery specifics.
+- `TEMPLATES/quick_actions_guide.md`, `TEMPLATES/quick/quick`, `TEMPLATES/quick/actions_template.sh`: the quick actions catalog (Mode A, Mode A-W).
 - `TEMPLATES/work_tracking_guide.md`: GitHub Issues hierarchy, labels, issue bodies, checkpoints (protocol §13).

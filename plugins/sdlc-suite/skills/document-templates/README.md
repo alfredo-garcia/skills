@@ -38,6 +38,7 @@ Each skill refers to this folder as `${CLAUDE_SKILL_DIR}/../document-templates`.
 | `test_strategy_template.md` | Test Strategy (Phase 0.2b) | `<docs_root>/quality/test_strategy.md` |
 | `test_plan_template.md` | Feature test plan + traceability matrix | `<features_root>/<id>_<slug>_test_plan.md` |
 | `work_tracking_guide.md` | How work is tracked in GitHub Issues (hierarchy, labels, bodies, checkpoints) | GitHub Issues of the project's repo |
+| `quick_actions_guide.md` + `quick/quick`, `quick/actions_template.sh` | Quick actions catalog: terminal menu of the manual commands, and its maintenance rule | `tools/quick/` (in a workspace, the one at the repo root) |
 | `impl_plan_template.md` | Implementation plan + review record | `<features_root>/<id>_<slug>_impl_plan.md` |
 | `platform_foundations_template.md` | Platform Foundations + runbook/postmortem (Phase 0.4) | `<docs_root>/platform/…` |
 | `release_process_template.md` | Release Process (Phase 0.5) | `<docs_root>/release/release_process.md` |

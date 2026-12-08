@@ -1,0 +1,163 @@
+#!/usr/bin/env bash
+# quick — terminal menu of the repo's quick actions (catalog: tools/quick/actions.sh).
+# Reference implementation from sdlc-suite (document-templates/quick/quick); platform-engineer
+# copies it to tools/quick/quick when it sets up a development environment (Mode A / A-W).
+# Guide: document-templates/quick_actions_guide.md.
+#
+# Usage:  quick              numbered menu: topic → action (0 goes back or exits)
+#         quick <id>         run one action directly (e.g. quick storybook)
+#         quick -l           list every action (topic, id, label, command) without running anything
+#         quick --check      validate the catalog; exit 1 on errors, naming the line
+#
+# Compatible with bash 3.2 (macOS): no associative arrays, no mapfile. No sudo.
+# Root: the git checkout/worktree you're in, if it has tools/quick/actions.sh (so every worktree
+# uses its own catalog); otherwise the repo the script lives in. Commands run from that root.
+set -uo pipefail
+
+# ---------- locate the root and the catalog ----------
+resolve_link() {                       # readlink -f without GNU coreutils
+  local p="$1" d
+  while [ -L "$p" ]; do
+    d="$(cd -P "$(dirname "$p")" && pwd)"; p="$(readlink "$p")"
+    case "$p" in /*) ;; *) p="$d/$p" ;; esac
+  done
+  echo "$(cd -P "$(dirname "$p")" && pwd)/$(basename "$p")"
+}
+SELF="$(resolve_link "${BASH_SOURCE[0]}")"
+ROOT=""
+here="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+[ -n "$here" ] && [ -f "$here/tools/quick/actions.sh" ] && ROOT="$here"
+[ -z "$ROOT" ] && ROOT="$(cd "$(dirname "$SELF")/../.." && pwd)"
+CATALOG="${QUICK_CATALOG:-$ROOT/tools/quick/actions.sh}"
+[ -f "$CATALOG" ] || { echo "quick: catalog not found: $CATALOG" >&2; exit 2; }
+
+# ---------- catalog DSL ----------
+# category <id> "<label>"
+# action <id> "<label>" '<command>' [--needs <path>] [--cmd <executable>] [--confirm]
+C_ID=(); C_LABEL=()
+A_ID=(); A_LABEL=(); A_CMD=(); A_CAT=(); A_NEEDS=(); A_EXE=(); A_CONFIRM=(); A_LINE=()
+ERRORS=()
+CUR_CAT=""
+err() { ERRORS+=("$(basename "$CATALOG"):$1: $2"); }
+
+category() {
+  local line="${BASH_LINENO[0]}"
+  [ $# -eq 2 ] || { err "$line" "category needs <id> \"<label>\""; return 0; }
+  local i; for i in ${C_ID[@]+"${C_ID[@]}"}; do [ "$i" = "$1" ] && err "$line" "duplicate category id '$1'"; done
+  C_ID+=("$1"); C_LABEL+=("$2"); CUR_CAT="$1"
+}
+
+action() {
+  local line="${BASH_LINENO[0]}"
+  [ $# -ge 3 ] || { err "$line" "action needs <id> \"<label>\" '<command>'"; return 0; }
+  local id="$1" label="$2" cmd="$3" needs="" exe="" confirm=0; shift 3
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --needs)   [ $# -ge 2 ] || { err "$line" "--needs needs a path"; break; }; needs="$2"; shift 2 ;;
+      --cmd)     [ $# -ge 2 ] || { err "$line" "--cmd needs an executable"; break; }; exe="$2"; shift 2 ;;
+      --confirm) confirm=1; shift ;;
+      *) err "$line" "unknown option '$1' in action '$id'"; shift ;;
+    esac
+  done
+  case "$id" in ''|*[!A-Za-z0-9._-]*) err "$line" "invalid action id '$id' (letters, digits, . _ -)";; esac
+  [ -z "$CUR_CAT" ] && err "$line" "action '$id' comes before any category"
+  local i; for i in ${A_ID[@]+"${A_ID[@]}"}; do [ "$i" = "$id" ] && err "$line" "duplicate action id '$id'"; done
+  A_ID+=("$id"); A_LABEL+=("$label"); A_CMD+=("$cmd"); A_CAT+=("$CUR_CAT")
+  A_NEEDS+=("$needs"); A_EXE+=("$exe"); A_CONFIRM+=("$confirm"); A_LINE+=("$line")
+}
+
+# shellcheck source=/dev/null
+. "$CATALOG"
+
+# ---------- helpers ----------
+if [ -t 1 ]; then
+  bold() { printf '\033[1m%s\033[0m' "$1"; }
+  dim()  { printf '\033[2m%s\033[0m' "$1"; }
+else
+  bold() { printf '%s' "$1"; }
+  dim()  { printf '%s' "$1"; }
+fi
+
+why_unavailable() {                    # prints the reason, empty if available
+  local n="$1"
+  if [ -n "${A_NEEDS[$n]}" ] && [ ! -e "$ROOT/${A_NEEDS[$n]}" ]; then echo "missing ${A_NEEDS[$n]}"; return; fi
+  if [ -n "${A_EXE[$n]}" ] && ! command -v "${A_EXE[$n]}" >/dev/null 2>&1; then echo "missing command ${A_EXE[$n]}"; return; fi
+}
+
+find_action() { local n; for n in "${!A_ID[@]}"; do [ "${A_ID[$n]}" = "$1" ] && { echo "$n"; return 0; }; done; return 1; }
+
+run_action() {
+  local n="$1" why ans
+  why="$(why_unavailable "$n")"
+  if [ -n "$why" ]; then echo "quick: '${A_ID[$n]}' is not available: $why" >&2; return 3; fi
+  printf '\n%s %s\n' "$(dim '$')" "${A_CMD[$n]}"
+  if [ "${A_CONFIRM[$n]}" = "1" ]; then
+    printf 'Run it? [y/N] '; read -r ans || ans=""
+    case "$ans" in y|Y|yes|s|S|si|sí) ;; *) echo "Cancelled."; return 0 ;; esac
+  fi
+  ( cd "$ROOT" && bash -c "${A_CMD[$n]}" ); local rc=$?
+  [ $rc -ne 0 ] && echo "quick: '${A_ID[$n]}' exited with $rc" >&2
+  return $rc
+}
+
+check_catalog() {
+  [ ${#C_ID[@]} -eq 0 ] && ERRORS+=("$(basename "$CATALOG"): no categories")
+  local c n used
+  for c in ${C_ID[@]+"${C_ID[@]}"}; do
+    used=0; for n in ${A_CAT[@]+"${!A_CAT[@]}"}; do [ "${A_CAT[$n]}" = "$c" ] && used=1; done
+    [ $used -eq 0 ] && ERRORS+=("$(basename "$CATALOG"): category '$c' has no actions")
+  done
+  if [ ${#ERRORS[@]} -gt 0 ]; then printf 'quick --check: %s\n' "${ERRORS[@]}" >&2; return 1; fi
+  echo "quick --check: OK (${#C_ID[@]} topics, ${#A_ID[@]} actions)"
+}
+
+list_actions() {
+  local c k n why
+  for k in "${!C_ID[@]}"; do
+    c="${C_ID[$k]}"; printf '\n%s\n' "$(bold "${C_LABEL[$k]}")"
+    for n in ${A_CAT[@]+"${!A_CAT[@]}"}; do
+      [ "${A_CAT[$n]}" = "$c" ] || continue
+      why="$(why_unavailable "$n")"
+      printf '  %-18s %s%s\n      %s\n' "${A_ID[$n]}" "${A_LABEL[$n]}" "${why:+  $(dim "(not available: $why)")}" "$(dim "${A_CMD[$n]}")"
+    done
+  done
+}
+
+menu() {
+  local k sel c n i why pick idx
+  while true; do
+    printf '\n%s  %s\n' "$(bold 'Quick actions')" "$(dim "$ROOT")"
+    for k in "${!C_ID[@]}"; do printf '  %2d) %s\n' $((k+1)) "${C_LABEL[$k]}"; done
+    printf '   0) Exit\n> '; read -r sel || return 0
+    [ "$sel" = "0" ] && return 0
+    case "$sel" in ''|*[!0-9]*) continue ;; esac
+    [ "$sel" -ge 1 ] && [ "$sel" -le ${#C_ID[@]} ] || continue
+    c="${C_ID[$((sel-1))]}"
+    while true; do
+      printf '\n%s\n' "$(bold "${C_LABEL[$((sel-1))]}")"
+      idx=(); i=0
+      for n in "${!A_CAT[@]}"; do
+        [ "${A_CAT[$n]}" = "$c" ] || continue
+        i=$((i+1)); idx+=("$n"); why="$(why_unavailable "$n")"
+        printf '  %2d) %s %s%s\n' "$i" "${A_LABEL[$n]}" "$(dim "[${A_ID[$n]}]")" "${why:+  $(dim "(not available: $why)")}"
+      done
+      printf '   0) Back\n> '; read -r pick || return 0
+      [ "$pick" = "0" ] && break
+      case "$pick" in ''|*[!0-9]*) continue ;; esac
+      [ "$pick" -ge 1 ] && [ "$pick" -le $i ] || continue
+      run_action "${idx[$((pick-1))]}"
+      printf '\n%s' "$(dim 'Press Enter to continue')"; read -r _ || return 0
+    done
+  done
+}
+
+# ---------- entry point ----------
+case "${1:-}" in
+  "")        [ ${#ERRORS[@]} -gt 0 ] && { check_catalog; exit 1; }; menu ;;
+  -l|--list) list_actions ;;
+  --check)   check_catalog; exit $? ;;
+  -h|--help) sed -n '7,10p' "$SELF" | sed 's/^# \{0,1\}//' ;;
+  -*)        echo "quick: unknown option $1 (see quick -h)" >&2; exit 2 ;;
+  *)         n="$(find_action "$1")" || { echo "quick: no action '$1' (see quick -l)" >&2; exit 2; }
+             run_action "$n"; exit $? ;;
+esac

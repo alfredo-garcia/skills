@@ -85,6 +85,7 @@ Keep them loaded for the whole session. If any of them changes during the sessio
 - **Surfaces.** Only the surfaces listed in `SDLC.md` (`surfaces`). Don't design, specify or build for a surface the project doesn't target. (Older configs may say `platforms: web | mobile | web+mobile | none`; read `mobile` as `android, ios` and suggest migrating the line to `surfaces`.)
 - **Rigor.** Apply the depth and gates of the project's `rigor` (§12). Never silently downgrade a `production` project's requirements to save effort; never impose `production` ceremony on a `personal` project unless the user asks.
 - **Language.** Write every document's prose in `SDLC.md`'s `docs_language`. Keep IDs (`FR-1`, `SCR-…`, Feature IDs), filenames, tags (`[PROPOSED]`, `[NEW]`, `[MODIFIED]`, `[REMOVED]`) and section numbering exactly as the templates define them, so other skills can still find things. Section headings may be translated, but keep their numbers.
+- **Manual commands go through the quick actions catalog.** Whenever any role suggests to the user a command to run by hand (start a server, run the checks, a maintenance task, a script), it first looks in `tools/quick/actions.sh` (the workspace's one in a monorepo). If the action is there, give the command together with `quick <id>`. If it isn't, propose adding it (id, label, topic, command and `--needs`/`--cmd`/`--confirm` where they apply), in the current PR when there is one, otherwise as a small change, owned per §16 in a workspace. A one-off diagnostic command isn't an action; anything the user will run again is. If the repo has no `tools/quick/` yet, suggest that `platform-engineer` set it up (`quick_actions_guide.md`).
 - **Scope.** Feature work respects the approved MVP scope in `product_vision.md`. Something outside it is not forbidden, but it's surfaced to the user as out-of-scope before any work, never absorbed silently.
 
 ## 6. Isolation rules — how projects never leak into each other
@@ -399,7 +400,7 @@ A **workspace** is a git repo with a `WORKSPACE.md` at its root (`workspace_conf
 | workspace `docs_root` | the owner of each W document |
 | `.github/`, the monorepo's root configuration, `CODEOWNERS` | `platform-engineer` (the rules CI checks belong to `tech-lead`) |
 | `platform/` (or as named in `workspace_areas`) | `platform-engineer`: **reusable infrastructure modules**, unversioned. Each app's concrete infrastructure lives in the app (`<app>/infra/`) and uses them |
-| `tools/` | `platform-engineer` or `tech-lead`, by function |
+| `tools/` | `platform-engineer` or `tech-lead`, by function. Exception: `tools/quick/actions.sh`, the workspace's one quick actions catalog (`quick_actions_guide.md`), where a project's PR adds or changes that project's own actions; the runner and the topics stay a workspace change |
 
 **Workspace changes** follow their own flow: an ID minted with `next_feature_id.sh <changes_root>`, a branch `<workspace_id>/<id>-<slug>`, and an approved change document (`workspace_change_template.md`) as its spec, plus the accepted ADR when it changes a rule. The code gate and the scope check apply. **Every workspace PR is high-risk** (the user approves its merge), except PRs that only fix typos in documents.
 

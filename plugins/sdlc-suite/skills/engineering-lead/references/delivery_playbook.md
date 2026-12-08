@@ -9,6 +9,7 @@ Avoid horizontal plans ("all the backend, then all the web, then all the apps"):
 - One task = one PR = one reviewable idea.
 - Default budget: under ~400 changed lines excluding generated code, lockfiles and tests. Bigger needs a reason in the plan (e.g. a mechanical rename).
 - One surface per task where possible; cross-surface changes are split and ordered.
+- A task that introduces a command a human runs by hand adds its action to the quick actions catalog (`tools/quick/actions.sh`) in the same PR; it's part of the task's Definition of Done.
 - Each task names its FR/ACs and the tests that prove it. A task with no test to prove it is either refactoring (still covered by existing tests) or a planning gap.
 
 ## Ordering for safety

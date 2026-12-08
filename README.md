@@ -7,7 +7,7 @@ Skills y plugins de Al, listos para instalarse desde un marketplace de Claude (C
 ```
 .claude-plugin/marketplace.json   ← catálogo del marketplace
 plugins/
-  sdlc-suite/            (v4.0.0) roles del ciclo de vida: product-manager, tech-lead, qa-engineer,
+  sdlc-suite/            (v4.1.0) roles del ciclo de vida: product-manager, tech-lead, qa-engineer,
                          engineering-lead, ux-designer, platform-engineer, release-manager,
                          document-manager + document-templates
   knowledge-base-suite/  (v2.10.0) personal-knowledge-base, inbox-router, personal-notifications,
@@ -19,7 +19,7 @@ plugins/
                          Seguridad Social, empresas); coordina con finance-advisor
 ```
 
-`sdlc-suite` incluye un hook (`hooks/prd_gate.py`) que bloquea escribir código sin visión/tech aprobadas, rama de feature y PRD `Approved` (`code_gate` en `SDLC.md`), y el subagente `pr-reviewer` para la revisión independiente. Desde la 4.0 soporta **workspaces** monorepo (`WORKSPACE.md`): estrategia común, estándar técnico heredado, piezas shared versionadas y un PR por proyecto.
+`sdlc-suite` incluye un hook (`hooks/prd_gate.py`) que bloquea escribir código sin visión/tech aprobadas, rama de feature y PRD `Approved` (`code_gate` en `SDLC.md`), y el subagente `pr-reviewer` para la revisión independiente. Desde la 4.0 soporta **workspaces** monorepo (`WORKSPACE.md`): estrategia común, estándar técnico heredado, piezas shared versionadas y un PR por proyecto. Desde la 4.1, `platform-engineer` monta un **catálogo de acciones rápidas** (`tools/quick/`, un menú de terminal con los comandos que se ejecutan a mano) y cada PR que añade un comando manual añade su acción.
 
 Cada plugin tiene `.claude-plugin/plugin.json` y sus skills en `skills/<nombre>/SKILL.md`.
 
