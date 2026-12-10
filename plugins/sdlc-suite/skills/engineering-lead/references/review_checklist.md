@@ -18,6 +18,7 @@ The reviewer reads the PR diff and description, the task row in the implementati
 - The task's tests exist, are tagged with the feature and AC IDs, and pass.
 - No test deleted, skipped, or weakened (assertions removed, timeouts inflated, expectations loosened) compared with the approved test plan.
 - New logic has tests at the right level.
+- When CI has run: its job logs show no report-mode failures behind a green check (`continue-on-error` steps, warnings or errors in non-blocking checks, skipped or quarantined tests, steps that didn't run), protocol §8b.2. A finding is a blocker unless the Enforcement Map accepts it in report mode with a date.
 
 ## Standards
 - The review-only rules from tech_standards §17 (Enforcement Map), one by one.

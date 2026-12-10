@@ -153,7 +153,7 @@ One table for the whole suite. **The skill that creates or closes the issue at t
 **`scripts/gh_board_sync.sh`** (idempotent; `--dry-run` by default, `--apply` to make the changes):
 - Recalculates, from the documents only, the board status, the project field, the `in-progress` / `blocked` labels, the "blocked by" relations and the closing of Phase 0 steps and parents, following §5b. Sources: the Phase 0 lines of `SDLC.md` / `WORKSPACE.md` (on `base_branch` = merged; approved on another branch = `in_review`), the feature definition's `Status:` and the PRD header, the PRD's "Depends on" table, the feature branch's documents, and which PRDs are on `base_branch` (merged).
 - `--issues N,N`: what a skill touched, plus their parents (every checkpoint). `--all`: every SDLC issue of the repo (tech-lead Mode H, and once to bring an existing workspace up to date).
-- Never closes features or initiatives (document-manager and product-manager do), never reopens, never touches the decision label or the assignee, and leaves stories and tasks' labels alone (it only mirrors them on the board).
+- Never closes features or initiatives (document-manager does, the initiative together with its last feature, §6; product-manager when an initiative's features are discarded or moved), never reopens, never touches the decision label or the assignee, and leaves stories and tasks' labels alone (it only mirrors them on the board).
 - What it can't decide, it lists under **Needs attention** instead of guessing: `UNMAPPED` (no `sdlc-ref:` line nor a recognizable title), `NO_BLOCKER_ISSUE` (blocked by something with no issue), `MISSING_STEP`, `CLOSED_EARLY`, `READY_TO_CLOSE` (an initiative whose features are all closed), unknown projects in "Depends on", board options missing from the map. Report them to the user; don't work around them.
 - Only reads issues created by the authenticated user or labeled `sdlc` (§8). Run `git fetch` first so it sees every branch.
 
@@ -163,6 +163,13 @@ Every step of every skill ends with a checkpoint, **before** the reply that ends
 2. A comment on the relevant issue: `Checkpoint (<role>, YYYY-MM-DD): done … · next step … · open questions …`.
 3. Labels updated (`in-progress`, `blocked`, the decision label + assignee) and "blocked by" relations, per §5b.
 4. **Board status updated** (§5b, §5c): run `gh_board_sync.sh --issues <the issues this step created or changed>`, then `--apply`; report anything it lists under "Needs attention". With no board declared, the same run still fixes labels and relations.
+
+**Propagation, always and without being asked** (protocol §8b.4). The checkpoint doesn't stop at the step's own issue; it carries the state up and sideways, so the user never has to ask whether the board is up to date:
+- **Starting a step:** the step's issue, its `[Feature]` and the feature's `[Iniciativa]` go to `in_progress` (label `in-progress` + the board's status field), unless they're already there or `blocked` for a gate (§5b keeps them `blocked`).
+- **Closing a step:** the sub-issues it finished (a task whose PR merged but didn't close it, a story whose tasks are all closed, the `[Phase 0]` parent when every child is done or `n/a`) are closed and their board fields moved to `done`. "Finished" means the work is on `base_branch` or the document is approved and merged; never close something by hand to make it look done (§5b).
+- **Initiative:** closed when every feature is `done` or discarded / moved with a stated reason, with a closing comment listing each feature and its outcome; the skill that closes the last feature does it (it's what the sync reports as `READY_TO_CLOSE`).
+- **Waiting for the user:** every issue that waits for them carries the decision label and is assigned to `decision_assignee`; the moment the user answers, the label and the assignment are removed in the same reply.
+- **Report line:** the checkpoint ends with one line, `Board: #12 in_progress, #15 #16 closed` (or `Board: no changes`), plus what the sync listed under "Needs attention". The security rule (§8) still applies: only issues labeled `sdlc` or created by the user.
 
 To resume after an interruption: run `project_context.sh`, then list open issues labeled `in-progress` or `needs-decision`, read their last checkpoint, and continue from there.
 
