@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: tablero-iniciativa-shared
+expected_outcome: |
+  Promueve la idea a iniciativa (planned), monta el proyecto shared colgando su Fase 0 de un padre abierto «[Phase 0] Proyectos» (no del #1 cerrado), crea los hijos de Fase 0 con sus relaciones «blocked by» según la tabla de puertas (0.2b, 0.2c y 0.4 ← 0.2; 0.5 ← 0.2b y 0.4), deja la 0.1 en in_review hasta que su PR la cierre, y al aprobar la definición de la feature la marca blocked + `blocked` + «blocked by» la 0.2 y pasa la iniciativa a in_progress + `in-progress`. Como no hay gh, todo (incluido el estado del tablero y la ejecución de gh_board_sync.sh) queda en pending_tracker_ops.md. El comportamiento del script se comprueba aparte en tests/test_gh_board_sync.sh.

@@ -37,6 +37,7 @@ Exactly these six fields, in this order, no additional sections:
 > Project: `<project_id>`
 > MVP: yes / no (Product Vision §5/§7) — Backlog item: [# or "new, not in backlog"]
 > Initiative: [#n of the `[Iniciativa]` issue, or none] · Issue: [#n of the `[Feature]` issue, or n/a]
+> Status: Draft / Approved (YYYY-MM-DD)
 
 * **Feature Name:** [Short but clear name/description of the feature.]
 

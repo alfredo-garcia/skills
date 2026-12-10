@@ -7,7 +7,7 @@ Skills y plugins de Al, listos para instalarse desde un marketplace de Claude (C
 ```
 .claude-plugin/marketplace.json   ← catálogo del marketplace
 plugins/
-  sdlc-suite/            (v4.1.0) roles del ciclo de vida: product-manager, tech-lead, qa-engineer,
+  sdlc-suite/            (v4.2.0) roles del ciclo de vida: product-manager, tech-lead, qa-engineer,
                          engineering-lead, ux-designer, platform-engineer, release-manager,
                          document-manager + document-templates
   knowledge-base-suite/  (v2.10.0) personal-knowledge-base, inbox-router, personal-notifications,

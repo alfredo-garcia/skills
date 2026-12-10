@@ -54,6 +54,15 @@
 - github_repo: origin
 - decision_label: needs-decision     # (inherited)
 - decision_assignee: @me             # (inherited) assigned on every issue waiting for a decision; GitHub notifies natively
+- board_url: none                    # (inherited) GitHub Projects v2 board of the whole repo (work_tracking_guide §5c):
+                                     # https://github.com/orgs/<org>/projects/<n> or …/users/<user>/projects/<n>; none = no board
+- board_status_field: Status         # (inherited) its single-select status field
+- board_status_map: backlog=Backlog, planned=Todo, in_progress=In Progress, blocked=Blocked, in_review=In Review, done=Done   # (inherited) option per suite status
+- board_project_field: none          # (inherited) optional single-select field naming the project, e.g. Proyecto
+- board_project_map: none            # (inherited) kind label → option, e.g. app:recetas=Recetas, shared:identity=Identity, ws=Workspace
+- board_auto_add: off                # (inherited) on = the board's auto-add workflow adds new issues; off = the skills add them
+- board_token_env: none              # (inherited) NAME of an env var with a token that can write the board, if gh's can't
+                                     # (needs the project scope). Never the token itself
 
 ## Decision mode
 - technical_decisions: user          # (inherited) user | auto — auto ONLY on the user's own explicit request (protocol §14)
@@ -90,4 +99,6 @@ Rules:
 - Never add a technology outside the baseline: a project deviates per surface only through an ADR.
 - Issues carry their kind label (app:<id>, shared:<domain> or ws). When an issue waits for my decision,
   label it with the decision label AND assign it to me.
+- Keep the board in step with the documents: every checkpoint runs gh_board_sync.sh on the issues it touched
+  (status, labels, "blocked by"). An approved Phase 0 step is closed by its PR, never by hand.
 ```
