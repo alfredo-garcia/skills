@@ -169,7 +169,7 @@ Overwritten on each digest; only the latest digest's numbers are valid.
 
 ## trips (schema 1)
 
-`trips.yaml`: `updated` + `trips` list of `{ id, city, from, to, note }` (dates `YYYY-MM-DD`, city from `cities.yaml`). A `trip-only` city is searched only for dates inside a trip.
+`trips.yaml`: `updated` + `trips` list of `{ id, city, from, to, note }` (dates `YYYY-MM-DD`, city from `cities.yaml`). A `trip-only` city is searched only for dates inside a trip. With `ideas/filters.yaml` → `respect_trips` (default `true`), every other city (`everyday`, `big-only`) skips the dates of every trip that is not to that city.
 
 ## sources (schema 1)
 
@@ -197,6 +197,7 @@ The user's own filters for the weekly search; the only thing that keeps an extra
 | Key | Meaning |
 | --- | --- |
 | windows | `everyday_days`, `big_only_days`, `trip_lead_days` |
+| respect_trips | Optional, default `true`. The search windows of every city that is not the trip's city (also the 4-month window of `big_events` sources) skip each trip in `trips/trips.yaml` (searched up to the day before it starts and again from the day after it ends), and an event whose every date (`sessions`, `start`/`end` or `available_from`/`available_until`) falls inside such a trip is filtered with reason `respect_trips`; an event with any date outside the trip stays. `false` = old behaviour (only the trip in progress pauses `everyday` cities) |
 | big_only | `venues` (words of big venues) and `sources` (lists of big events only): a `big-only` city's event passes only if it matches one |
 | exclude | Exact rules applied by the script: `{ id, when, reason }`; `when` keys: `category`, `city`, `scope`, `source`, `title_any`, `venue_any`, `rating`, `price_over`, `weekday` (0 = Monday) |
 | judge | Rules that need understanding ("película infantil", "terror"): `{ id, when, rule, reason }`; Claude answers yes/no from title and description only |
@@ -204,7 +205,7 @@ The user's own filters for the weekly search; the only thing that keeps an extra
 
 ## Weekly search rules
 
-- Search windows come from each city's `scope` in `_system/cities.yaml`: `everyday` → next 3 weeks, every category, plus new openings; `big-only` → only `big-event`, up to 4 months ahead; `trip-only` → only for trip dates in `trips.yaml`, starting ~5 weeks before the trip. While the user is on a trip, `everyday` cities are searched only for dates after the return.
+- Search windows come from each city's `scope` in `_system/cities.yaml`: `everyday` → next 3 weeks, every category, plus new openings; `big-only` → only `big-event`, up to 4 months ahead; `trip-only` → only for trip dates in `trips.yaml`, starting ~5 weeks before the trip. While the user is on a trip, `everyday` cities are searched only for dates after the return; with `respect_trips` (default) every non-trip city also skips the dates of upcoming trips.
 - Extract everything; filter only with `ideas/filters.yaml` (never by Claude's taste); every event that passes becomes a plan (`proposed`, `pending`).
 - Dedup against every plan file (any status), by the event's own URL, title + date and `series` + year (`scripts/plan_sources.py match`); never re-propose `discarded` items.
 - `source.url` of a plan is the event's own page, never a source's listing page (agenda home, `#eventos`, a cinema's whole cartelera): listing URLs don't identify a plan.

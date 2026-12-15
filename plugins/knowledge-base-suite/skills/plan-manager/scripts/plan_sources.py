@@ -11,6 +11,10 @@ texts (free-text programmes), browser sources and the `judge` rules of filters.y
     python3 scripts/plan_sources.py seen   <kb-root>      # remember page texts already read
     python3 scripts/plan_sources.py match  <kb-root> --title "…" [--date YYYY-MM-DD] [--city id] [--url …]
 
+Trips: with filters.yaml → respect_trips (default true) the windows of every city other than a
+trip's own skip the trip's dates, and a candidate whose every date falls inside such a trip is
+filtered (reason `respect_trips`). Trip-only cities are still searched only inside their trips.
+
 Reads: _profile.yaml, plans/_system/{cities,categories,tags}.yaml, plans/trips/trips.yaml,
     plans/sources/items.yaml (each source's `method`, `fetcher`, `params`),
     plans/ideas/filters.yaml (the user's filters and search windows), plans/ideas/items/*.md (dedup).
@@ -395,21 +399,65 @@ def fingerprint(c):
 
 # ---------------------------------------------------------------- windows
 
+def respects_trips(kb):
+    """filters.yaml → respect_trips (default true): no plans in other cities while the user is away."""
+    return kb.filters.get("respect_trips", True) is not False
+
+
+def trip_ranges(kb):
+    """[(trip id, city, from, to)] of every trip with both dates."""
+    out = []
+    for t in kb.trips:
+        f, e = to_date(t.get("from")), to_date(t.get("to"))
+        if f and e:
+            out.append((t.get("id") or f"{t.get('city')}-{f:%Y-%m}", t.get("city"), f, e))
+    return out
+
+
+def away_ranges(kb, cid):
+    """Date ranges when the user is travelling somewhere other than `cid` (empty if respect_trips is off)."""
+    if not respects_trips(kb):
+        return []
+    return sorted((f, e) for _, tc, f, e in trip_ranges(kb) if tc != cid)
+
+
+def subtract(start, end, blocks):
+    """[(start, end)] minus every (from, to) block, days inclusive → list of remaining segments."""
+    segs = [(start, end)] if start <= end else []
+    for f, e in blocks:
+        nxt = []
+        for s, t in segs:
+            if e < s or f > t:
+                nxt.append((s, t))
+                continue
+            if s < f:
+                nxt.append((s, f - timedelta(days=1)))
+            if e < t:
+                nxt.append((e + timedelta(days=1), t))
+        segs = nxt
+    return segs
+
+
 def windows(kb, today):
-    """city id → list of (start, end, scope). Trip cities only around trips; home city paused during trips.
+    """city id → list of (start, end, scope). Trip cities only around trips; with respect_trips
+    (default) every other city skips the dates of every trip, so a window may come in segments.
     Lengths come from plans/ideas/filters.yaml → windows (defaults 21 / 120 / 35 days)."""
     wd = {"everyday_days": 21, "big_only_days": 120, "trip_lead_days": 35}
     wd.update((kb.filters.get("windows") or {}))
     out = {}
     trips = [(t.get("city"), to_date(t.get("from")), to_date(t.get("to"))) for t in kb.trips]
-    on_trip = [t for t in trips if t[1] and t[2] and t[1] <= today <= t[2]]
     for cid, c in kb.cities.items():
         scope = (c or {}).get("scope", "everyday")
+        on_trip = [t for t in trips if t[0] != cid and t[1] and t[2] and t[1] <= today <= t[2]]
         if scope == "everyday":
             s = max([today] + [t[2] + timedelta(days=1) for t in on_trip])
-            out[cid] = [(s, s + timedelta(days=int(wd['everyday_days'])), scope)]
+            segs = subtract(s, s + timedelta(days=int(wd['everyday_days'])), away_ranges(kb, cid))
+            if segs:
+                out[cid] = [(a, b, scope) for a, b in segs]
         elif scope == "big-only":
-            out[cid] = [(today, today + timedelta(days=int(wd['big_only_days'])), scope)]
+            segs = subtract(today, today + timedelta(days=int(wd['big_only_days'])), away_ranges(kb, cid))
+            if segs:
+                out[cid] = [(a, b, scope) for a, b in segs]
         elif scope == "trip-only":
             w = [(max(f, today), t, scope) for (tc, f, t) in trips
                  if tc == cid and f and t and t >= today and f <= today + timedelta(days=int(wd['trip_lead_days']))]
@@ -861,9 +909,38 @@ def source_windows(kb, src, wins, today):
     sw = {c: wins[c] for c in cities}
     if src.get("big_events"):
         days = int((kb.filters.get("windows") or {}).get("big_only_days", 120))
-        sw = {c: ([(w[0], max(w[1], today + timedelta(days=days)), w[2]) for w in ws]
-                  if ws[0][2] == "everyday" else ws) for c, ws in sw.items()}
+        for c, ws in sw.items():
+            if ws[0][2] == "everyday":   # look further ahead, still skipping the trips
+                end = max(ws[-1][1], today + timedelta(days=days))
+                sw[c] = [(a, b, ws[0][2]) for a, b in subtract(ws[0][0], end, away_ranges(kb, c))]
     return cities, sw
+
+
+def trip_away(c, kb):
+    """Trip id(s) when every date of the candidate (sessions, start/end, available_from/until)
+    falls inside a trip to another city, else None. Dates inside a trip to the candidate's own
+    city never count as away; undated candidates are kept."""
+    if not respects_trips(kb) or not c.get("city"):
+        return None
+    trips = trip_ranges(kb)
+    away = [(tid, f, e) for tid, tc, f, e in trips if tc != c["city"]]
+    home = [(f, e) for _, tc, f, e in trips if tc == c["city"]]
+    if not away:
+        return None
+    spans = [(d, d) for d in (to_date(s.get("start")) for s in c.get("sessions") or [] if isinstance(s, dict)) if d]
+    s = to_date(c.get("start")) or to_date(c.get("available_from"))
+    e = to_date(c.get("end")) or to_date(c.get("available_until")) or s
+    if s:
+        spans.append((s, max(s, e)))
+    if not spans:
+        return None
+    hits = set()
+    for a, b in spans:
+        tid = next((tid for tid, f, t in away if f <= a and b <= t), None)
+        if not tid or any(a <= t and b >= f for f, t in home):
+            return None
+        hits.add(tid)
+    return ", ".join(sorted(hits))
 
 
 def process(c, kb, report, cities, swins, wins, src):
@@ -874,6 +951,12 @@ def process(c, kb, report, cities, swins, wins, src):
         return
     if not in_window(c, swins[c["city"]]):
         report["out_of_window"] += 1
+        return
+    trip = trip_away(c, kb)
+    if trip:
+        report["filtered"].append({"source": c["source"], "title": c["title"], "start": c.get("start"),
+                                   "city": c["city"], "category": c.get("category"),
+                                   "reason": f"respect_trips: de viaje ({trip})"})
         return
     if not c.get("category"):
         cats = src.get("categories") or []
@@ -923,7 +1006,8 @@ def finish(report, kb, enrich=True):
             except Exception as e:
                 c["enrich_error"] = str(e)
             c["_enriched"] = True
-        why_not = exclusion(c, kb)
+        trip = trip_away(c, kb)
+        why_not = f"respect_trips: de viaje ({trip})" if trip else exclusion(c, kb)
         if why_not:
             report["filtered"].append({"source": c["source"], "title": c["title"], "start": c["start"],
                                        "city": c["city"], "category": c["category"], "reason": why_not})
