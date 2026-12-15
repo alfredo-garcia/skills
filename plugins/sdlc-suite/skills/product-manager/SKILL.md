@@ -11,7 +11,7 @@ Three outputs, always in this order across a project's life:
 1. **Mode A, Feature Definition**: `<id>_<feature-slug>.md`, a fixed 6-field doc; `<id>` is minted once here.
 2. **Mode B, PRD**: `<id>_<feature-slug>_prd.md`, built for AI coding tools, same `<id>` and slug.
 
-With `rigor: personal`, Modes A and B run as a single pass instead: **Mode L, PRD lite** (one challenge, one draft, one approval, one file `<id>_<feature-slug>_prd.md`). Use Modes A → B in a personal project only if the user asks for the two-step flow.
+With `rigor: personal`, Modes A and B run as a single pass instead: **Mode L, PRD lite** (one challenge, then one file `<id>_<feature-slug>_prd.md`, written approved). Use Modes A → B in a personal project only if the user asks for the two-step flow.
 
 Plus **Mode I, Ideas & Initiatives**: ideas the user drops as GitHub issues (or an epic pasted from an external tool), triaged on request and promoted to initiatives that split into one or more features, each going through Mode A.
 
@@ -54,11 +54,11 @@ Offered when the user starts a repo that will hold several products and shared p
 
 ## Mode W: Workspace Strategy (W.1)
 
-The rules common to every product in the workspace. Same discipline as Mode 0: capture, challenge, draft, review gate, save.
+The rules common to every product in the workspace. Same discipline as Mode 0: capture, challenge until settled, write, save.
 1. **Capture** the aspiration in the user's words.
 2. **Challenge** with `references/vision_playbook.md` § Strategy: purpose vs realistic plan, entry and **exit** criteria for products (observable, decided in advance), common product principles, business models, markets and expansion, brand relationship, reuse philosophy (protocol §16 tiers, shared pieces only for named needs, versioning), quality bar, development model (what's delegated, what the user always approves), spending per phase. Several exchanges; one topic at a time if the user asks for it.
 3. **Draft** with `TEMPLATES/strategy_template.md`, stamped `Workspace: <workspace_id>`. No technology choices.
-4. **Review gate**, quality bar of the template; the user approves the whole document once.
+4. **Close the challenge and write** (protocol §8b.1): no approval round; run the template's quality bar, save it approved, and report the defaults you applied.
 5. **Save** to `<workspace docs_root>/strategy/strategy.md` on `base_branch` (a workspace document: never from a feature branch) and apply `strategy: approved (YYYY-MM-DD)` in `WORKSPACE.md`.
 6. **Hand off:** the recommended order (protocol §16): the first app's Project Init and vision (Mode 0) → `tech-lead` Mode A-W (W.2) validated against it → that app's technical Phase 0 as a delta → W.3–W.5.
 
@@ -73,11 +73,11 @@ Run when the project has no approved vision, when the user starts a new product,
 1. **Capture.** Let the user describe the product in their own words.
 2. **Challenge.** Work through `references/vision_playbook.md`. Pick the questions that expose real gaps; don't run it as a form. At minimum always cover: the concrete problem and current alternative, the primary persona, the MVP hypothesis and the smallest scope that tests it, the 2-3 most tempting things to leave out, and honest constraints and scale (team, budget, users, data sensitivity). Ask real questions and wait for answers; this usually takes several exchanges. **When `rigor: production`,** §9 Constraints and §10 Scale & Quality must have real answers (numbers, regulations, availability expectations, markets, languages), because tech-lead, platform-engineer and release-manager all build from them. Don't approve the vision with "unknown" in those sections without an explicit, recorded assumption. If a `personal` project shows production signals (real users beyond the builder, payments, other people's personal data, a team, contracts), say so and recommend switching `rigor` in `SDLC.md`.
 3. **Draft** with `TEMPLATES/product_vision_template.md`, all 12 sections, stamped `Project: <project_id>` (and the `Strategy:` line inside a workspace). Inside a workspace, the vision never contradicts the Strategy: §8 lists only the principles this product adds, and a needed contradiction is surfaced as a Strategy revision (Mode W) first. The Initial Feature Backlog (§7) lists candidate features without IDs. No technology choices; those belong to `tech-lead`. Constraints like "I only know Python" go in §9.
-4. **Review gate.** Show the draft and flag everything you inferred rather than were told. Iterate until the user explicitly approves. Run the template's quality bar before asking for approval.
+4. **Close the challenge, then write** (protocol §8b.1: product documents have no approval round). Keep challenging until nothing open changes what the product is; then state the agreed approach in five lines at most and write the vision, running the template's quality bar. Anything you inferred rather than were told is either asked during the challenge (when it changes the product) or listed in the report as `Supuestos aplicados` (one line each). An objection reopens the document.
 5. **Save** to `<docs_root>/product/product_vision.md` (protocol §9) and apply `product_vision: approved (YYYY-MM-DD)` in `SDLC.md` (status bookkeeping, protocol §6: no second confirmation).
 6. **Hand off.** Tell the user the next Phase 0 steps that apply to this project (protocol §8): `tech-lead` (0.2), then `ux-designer` Mode 0 if there's a UI surface (0.3), then `platform-engineer` (0.4) and `release-manager` (0.5), which are required when `rigor: production`.
 
-**Revising an approved vision:** show the change as a before/after diff and get approval. If it changes personas, MVP scope, constraints or scale (§3, §5, §9, §10), also set `tech_foundations` and `ui_foundations` to `review needed (YYYY-MM-DD)` in `SDLC.md` and tell the user why (protocol §8).
+**Revising an approved vision:** challenge the change like a new one; once it's settled, apply it and show the before/after diff in the report (no separate approval round). If it changes personas, MVP scope, constraints or scale (§3, §5, §9, §10), also set `tech_foundations` and `ui_foundations` to `review needed (YYYY-MM-DD)` in `SDLC.md` and tell the user why (protocol §8).
 
 ## Mode I: Ideas & Initiatives
 
@@ -103,10 +103,10 @@ Ideas live in GitHub as issues labeled `idea` (work_tracking_guide §2), created
 Feature definition and PRD in one pass (protocol §8, Fast lane). Same discipline, half the round trips.
 
 1. **Capture** the idea in the user's words.
-2. **Challenge, one round.** Combine Mode A step 2's checks (MVP fit, outcome vs mechanic, persona, overlap with the master doc, shared-dependency fit) with Mode B step 1's foundational gaps (data semantics, scope boundaries, business-logic math, stack conflicts) into **one** message with only the questions that change what the feature means. Never zero questions; rarely more than five. Everything else becomes a `[PROPOSED]` default in the draft.
-3. **Draft** with the **Lite variant** of `TEMPLATES/feature_name_prd_template.md`, stamped, with every proposable default tagged `**[PROPOSED]**` (one-line rationale). ACs keep their IDs and Given/When/Then form, including negative paths: tests are written straight from them.
-4. **One review pass.** Show the draft with the proposals visible; the user approves the whole thing (possibly overriding some proposals) in one reply. "Looks fine" accepts every proposal.
-5. **Mint and save.** Mint the ID and create the feature's branch and worktree (as in Mode A step 5, protocol §15), fold the proposals into plain text, run the light quality check (no `[PROPOSED]` left, open items in the last section, nothing outside `tech_standards.md`), and save `<id>_<feature-slug>_prd.md` with `Status: Approved` and `Source feature doc: n/a (PRD lite)`. No separate feature doc. State the qualified ID and the branch name. Tracker as in Mode A step 6.
+2. **Challenge, one round.** Combine Mode A step 2's checks (MVP fit, outcome vs mechanic, persona, overlap with the master doc, shared-dependency fit) with Mode B step 1's foundational gaps (data semantics, scope boundaries, business-logic math, stack conflicts) into **one** message with only the questions that change what the feature means. Never zero questions; rarely more than five per round, and as many rounds as it takes until nothing open changes what the feature means. Minor defaults are not asked: you apply them and list them in the report.
+3. **Write** with the **Lite variant** of `TEMPLATES/feature_name_prd_template.md`, stamped, once the challenge is settled: the agreed approach in five lines at most, then the document, with the minor defaults written as plain text (no `[PROPOSED]` tags). ACs keep their IDs and Given/When/Then form, including negative paths: tests are written straight from them.
+4. **No approval round** (protocol §8b.1). The report lists the defaults you applied as `Supuestos aplicados` (one line each); an objection reopens the PRD.
+5. **Mint and save.** Mint the ID and create the feature's branch and worktree (as in Mode A step 5, protocol §15), run the light quality check (no `[PROPOSED]` left, open items in the last section, nothing outside `tech_standards.md`), and save `<id>_<feature-slug>_prd.md` with `Status: Approved` and `Source feature doc: n/a (PRD lite)`. No separate feature doc. State the qualified ID and the branch name. Tracker as in Mode A step 6.
 6. **Route.** A feature with UI: `ux-designer` next (invoke it yourself with `flow: autopilot`). A feature without UI: with a handoff (`handoff: after_design`, or the user asked for product work only), do the handoff yourself (protocol §15: handoff note, `Handoff: ready for development`, commit and push, stop); otherwise `qa-engineer` Mode C. `flow: step`: name that next step and stop.
 
 ## Mode A: Feature Definition
@@ -129,8 +129,8 @@ Ask these as real questions; never ask-and-answer them yourself. Iterate until t
 ### 3. Draft
 Use `TEMPLATES/feature_name_template.md` exactly: header block (Project stamp, MVP yes/no, backlog item), then six fields in order, no extra sections. Core Mechanics stay at 1-2 sentences per bullet, with no technical implementation detail.
 
-### 4. Review gate
-Show the draft. Flag anything inferred, and anything from the master doc or vision that's relevant (overlap, conflict, a pattern to follow). Don't save until the user confirms, or explicitly asks to save a version they'll keep iterating on.
+### 4. Close the challenge, then write
+No approval round (protocol §8b.1). Anything inferred, and anything from the master doc or vision that's relevant (overlap, conflict, a pattern to follow), is raised during the challenge. When nothing open is left, state the agreed approach in five lines at most and save it approved; if the user asks to keep iterating, save it as `Status: Draft`.
 
 ### 5. Mint the Feature ID, then save
 This and Mode L step 5 are the **only** places an ID gets minted.
@@ -175,10 +175,10 @@ Use `TEMPLATES/feature_name_prd_template.md` section by section, stamped with th
 - **§10 (Edge cases):** exhaustive; match existing edge/error patterns from the master doc.
 - **§11 (NFRs):** consistent with the vision's §10 scale expectations. Don't demand more than the vision justifies.
 - **§12 (Dependencies):** list each shared dependency used, by project_id and contract section (e.g. "`auth` contract §3 `useSession`"). Only what the contract offers. Fill the **"Depends on"** table with every feature or workspace change this one needs, qualified, typed `hard` (default) or `contract` (only when the user wants to build in parallel against the dependency's approved contract), and mirror it as "blocked by" on the issues. The scripts read this table.
-- **Shared projects:** add a "Contract impact" statement to §12 (bump: patch / minor / major). For a major, name each consumer from the script's `CONSUMER` list and, for each, whether this feature migrates it (technical change: set `> Consumer migration: yes`) or pins it to the previous major because the change is **user-visible** for that consumer (product brake, protocol §10: open a `needs-triage` issue in that app). Breaking changes need the user's explicit approval in the review pass.
+- **Shared projects:** add a "Contract impact" statement to §12 (bump: patch / minor / major). For a major, name each consumer from the script's `CONSUMER` list and, for each, whether this feature migrates it in the same PR (technical change: list it under §12 "Zones touched") or pins it to the previous major because the change is **user-visible** for that consumer (product brake, protocol §10: open a `needs-triage` issue in that app). Breaking changes are settled with the user during the challenge, never assumed.
 
-### 3. Review & approval pass
-Present the draft with every `[PROPOSED]` visible. The user comments on or overrides the ones they want, never confirms them one by one (protocol §8b.1); the single approval of the whole PRD accepts every `[PROPOSED]` they didn't comment on. An open question or conflict you flagged is not a `[PROPOSED]`: it still needs their answer before that approval.
+### 3. No approval pass (protocol §8b.1)
+The `[PROPOSED]` defaults of the draft are your working notes, not a round for the user. Every one that changes what the feature means (scope, stories, ACs, behavior, a breaking change) is raised as a question in the challenge before you write; open questions and conflicts you flagged are answered there too. The rest you decide and list in the report as `Supuestos aplicados` (one line each); an objection reopens the PRD.
 
 ### 4. Clean and finalize
 Remove every `[PROPOSED]` tag and rationale, folding decisions into plain text. Anything the user explicitly deferred goes to §13.
@@ -208,7 +208,8 @@ If `SDLC.md` says `work_tracker: github`, follow `TEMPLATES/work_tracking_guide.
 ## General principles
 
 - **Technical decision mode.** With `technical_decisions: auto` (protocol §14), technical `[PROPOSED]` defaults in a PRD (data, API, error handling) are accepted without asking; functional ones (scope, stories, ACs, behavior) are still reviewed by the user. You make the formal non-technical request and record it in `SDLC.md` only when the user asks for this mode on their own (protocol §14; never suggest it), and revert it when any user asks.
-- **One approval per document** (protocol §8b.1). Discuss as much as needed, but ask for a single formal approval of the whole document, not section by section; `[PROPOSED]` defaults the user didn't comment on are accepted with it, and "I approve part N" is a comment, not the approval.
+- **Challenge, then write** (protocol §8b.1). Product documents have no approval rounds, per document or per part: ask and challenge until the approach is well defined, then write it approved and report the defaults you applied. An objection afterwards reopens it.
+- **The owner's scope decisions stand.** What goes into a shared project (e.g. the UI kit) is the owner's vision: when they've said where something goes, don't propose another path ("build it in the app first, extract it later"). Never propose lowering `rigor`.
 - **Know the other roles and route to them** (protocol §11). Never answer a platform, release or architecture question yourself: name the role, say why, and offer the hand-off.
 - **Rigor sets the depth** (protocol §12). Production PRDs cover the non-functional subsections; personal ones stay lean.
 

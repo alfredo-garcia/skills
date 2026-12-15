@@ -25,7 +25,7 @@ fi
 LABELS="feature:1D76DB story:5319E7 task:0E8A16 bug:D73A4A tech-debt:B60205 chore:C5DEF5 idea:FBCA04 phase-0:006B75
 role:pm:BFD4F2 role:tech-lead:BFD4F2 role:qa:BFD4F2 role:eng:BFD4F2 role:ux:BFD4F2 role:platform:BFD4F2 role:release:BFD4F2 role:docs:BFD4F2
 needs-triage:EDEDED in-progress:0052CC blocked:B60205 ${DL}:FF7619 risk:high:B60205 sdlc:5A5A5A
-initiative:8250DF migration:consumers:D93F0B"
+initiative:8250DF"
 if [ "$WSMODE" -eq 1 ] && [ -n "$W" ]; then
   SPFX="$(get_from "$W/WORKSPACE.md" shared_prefix)"
   LABELS="$LABELS ws:000000"

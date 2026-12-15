@@ -66,7 +66,7 @@ if [ -f "$W/WORKSPACE.md" ]; then
     git -C "$W" ls-tree --name-only "$BASE" -- "$CH/" 2>/dev/null | grep -qE "/${id}_" && continue
     doc="$(git -C "$W" ls-tree --name-only "$ref" -- "$CH/" 2>/dev/null | grep -E "/${id}_" | head -1)"
     st="CHANGE_DRAFT"; [ -n "$doc" ] && git -C "$W" show "$ref:$doc" 2>/dev/null | head -20 | grep -qiE '^>[[:space:]]*Status:[[:space:]]*Approved' && st="CHANGE_APPROVED"
-    printf '%-24s %-13s %s  [%s]  risk:high\n' "$WSID/$id" "$st" "$(echo "$ln" | sed -E "s|.*${WSID}/[0-9]{3}-||")" "$ln"
+    printf '%-24s %-13s %s  [%s]\n' "$WSID/$id" "$st" "$(echo "$ln" | sed -E "s|.*${WSID}/[0-9]{3}-||")" "$ln"
     N=$((N+1))
   done
 fi

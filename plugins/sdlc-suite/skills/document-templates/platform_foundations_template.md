@@ -43,8 +43,12 @@ secrets live, and how internal/test builds are distributed.
 - Branch protection on the base branch: required status checks (tests, Enforcement Map blocking
   checks, automated review), no direct pushes, no required human approvals unless a human
   reviewer actually exists.
-- How high-risk PRs are held for the user's approval (e.g. a label that blocks merge until the
-  user removes it, or merges done only by the user for those PRs).
+- Who merges: the session merges (squash) when CI is green, its logs are read (report-mode
+  warnings included) and the pr-reviewer has no open findings; `risk:high` PRs (protocol §8) are
+  merged only by the owner (e.g. a check that fails while `risk:high` is on and the owner hasn't merged).
+- Dependency updates: Dependabot weekly groups (coupled, dev patch+minor, prod patch+minor, majors
+  one by one) and the `workflow_run` auto-merge of the dev group (platform-engineer
+  `references/dependabot_automerge.md`).
 
 ## 3b. Test Infrastructure
 What the test strategy (`quality/test_strategy.md` §6, §8) needs to run: CI runners and

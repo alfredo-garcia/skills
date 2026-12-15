@@ -38,7 +38,6 @@ Fifteen sections, in this order. Every section should have real content, or expl
 >   (exempt only by the user's explicit decision; required by default for any feature touching a UI surface)
 > Source feature doc: `<feature-id>_<feature-slug>.md`
 > Initiative: [#n of the `[Iniciativa]` issue, or none]
-> Consumer migration: no   <!-- shared projects only: yes when this feature's PR migrates consumers of a breaking change (protocol §10) -->
 > Master doc referenced: `[path to functional spec found in repo]`
 > Handoff: n/a / ready for development (YYYY-MM-DD) · picked up (YYYY-MM-DD)   (protocol §15)
 > Status: Draft / Reviewed / Approved
@@ -116,6 +115,7 @@ doc rather than inventing the missing detail.
 - **Release needs** (routed to release-manager): feature flag, staged rollout, coordinated
   multi-surface release, forced update, store-facing changes — or "none".
 - Anything blocking or blocked by this work.
+- **Zones touched** (one PR per change, protocol §16): the other projects and workspace areas this change also edits, in the same PR, with their kind labels (e.g. `shared:ui-kit`, `ws`) — or "only this project". Migrating the consumers of a breaking change goes here too.
 
 ### Depends on (protocol §15)
 One row per dependency on another feature or workspace change, qualified. `hard` (default) = can't

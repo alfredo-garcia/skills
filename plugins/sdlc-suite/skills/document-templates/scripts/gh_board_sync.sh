@@ -332,7 +332,7 @@ def feature_state(q, labels):
     # 2. Phase 0 gates of the NEXT step (protocol §8 gate table)
     need = []
     if not prd_ok: need = ["0.1", "0.2"]                         # PRD (Mode B / L)
-    elif impl_stage: need = ["0.2"] + (["0.2c"] if prod else [])   # implementation
+    elif impl_stage: need = ["0.2"]   # implementation (0.2c no longer gates it, protocol §8)
     else:
         need = ["0.2"] + (["0.2b"] if prod and not tp_ok else [])  # test plan
         if proto_pending: need.append("0.3")                       # prototype + UX Flow

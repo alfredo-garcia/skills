@@ -89,10 +89,17 @@ Offered by Workspace Init for the repo's root `CLAUDE.md`. Each project's own `C
 Rules:
 - Every project folder with an SDLC.md is a project; work on one project per session, from its folder.
   Everything outside the projects belongs to the workspace (root files, docs/, .github/, platform/, tools/).
-- One PR touches one project (or only the workspace). A change in another project is another feature there.
-  The only exception is a consumer migration from a shared project's PR (label migration:consumers, risk:high).
-- Branches: <project_id>/<id>-<slug> for features, <workspace_id>/<id>-<slug> for workspace changes.
-  Every workspace PR needs my approval to merge (except typo fixes in documents).
+- One PR per change: a vertical change may touch the workspace and one or more projects in the same PR,
+  with the label of every zone it touches (app:<id>, shared:<domain>, ws). Never split a change into chained PRs.
+- Branches are named after the change's main zone: <project_id>/<id>-<slug> for features,
+  <workspace_id>/<id>-<slug> for workspace changes.
+- Only I merge PRs labeled risk:high: they change what the end user sees or does, money, personal data,
+  authentication or security, secrets, infrastructure or the CI's write permissions, destructive data
+  migrations, or a break for consumers, or I asked to review them. Every other PR (workspace PRs and changes
+  to standards, checks or CI included) the session merges itself (squash) when CI is green, its logs are read
+  (report-mode warnings included) and the <id>-pr-reviewer leaves no open findings.
+- Merge base_branch in, never rebase or force push. A conflict only in the lockfile (or in it and package.json
+  versions): take the base side, re-apply this branch's versions, regenerate the lockfile, run the hooks, tell me in one line.
 - Dependency direction: apps → shared (domain) → shared (base). An app never imports from another app;
   never re-implement what a shared project offers.
 - Shared projects are consumed at `latest` unless the app's SDLC.md pins a version (with reason and review date).

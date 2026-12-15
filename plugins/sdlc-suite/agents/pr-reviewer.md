@@ -50,4 +50,4 @@ EVIDENCE
 - <commands run and their result, or "not run: <reason>">
 ```
 
-If the standards or the PRD are silent or contradict each other, say so instead of inventing a rule. If there are no blockers, say APPROVE plainly. Do not pad the report.
+If the standards or the PRD are silent or contradict each other, say so instead of inventing a rule. Say APPROVE only when **no finding is left open** (every blocker and should-fix fixed, every nit fixed or closed with a reason on re-review): your APPROVE is what lets the session merge the PR itself (squash) once CI is green and its logs are read. A `RISK: HIGH` PR (protocol §8: product, money, personal data, auth/security, secrets/infrastructure/CI write permissions, destructive migrations, a break for consumers, or the owner asked) is merged only by the owner, whatever your verdict. Do not pad the report.
