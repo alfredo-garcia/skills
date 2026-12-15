@@ -77,7 +77,7 @@ The user controls their plans with four actions. **None deletes anything**: file
 | city | One id from `_system/cities.yaml` |
 | place | `{ name, address, neighborhood, maps_url }` |
 | sessions | dated only. List of `{ start, end, note }` ISO timestamps |
-| available_from / available_until | dated only. Dates (`YYYY-MM-DD`) for windows: cartelera, exposición, temporada |
+| available_from / available_until | dated only. Dates (`YYYY-MM-DD`) for windows: cartelera, exposición, temporada. A film may be saved with no date; while it is `proposed` or `wishlist` the weekly search keeps looking and sets `available_from` (the first day it is on, today if already showing) and `available_until` only when a source gives it. With only `available_from` the window stays open until the user confirms or discards the film, or until a cartelera of its city read in full no longer has it: then `available_until` = the day before that search |
 | series | dated only, optional. Slug shared by every edition of a recurring event (`feria-del-libro`); edition ids add the year (`feria-del-libro-2027`) |
 | scheduled | `{ start, end }` when status is `scheduled` (dated: also kept after `done` as the record). `start` is a timestamp, or a date `YYYY-MM-DD` when only the day is known (no time) |
 | history | timeless only. List of `{ date, note }`, oldest first |
@@ -207,6 +207,7 @@ The user's own filters for the weekly search; the only thing that keeps an extra
 
 - Search windows come from each city's `scope` in `_system/cities.yaml`: `everyday` → next 3 weeks, every category, plus new openings; `big-only` → only `big-event`, up to 4 months ahead; `trip-only` → only for trip dates in `trips.yaml`, starting ~5 weeks before the trip. While the user is on a trip, `everyday` cities are searched only for dates after the return; with `respect_trips` (default) every non-trip city also skips the dates of upcoming trips.
 - Extract everything; filter only with `ideas/filters.yaml` (never by Claude's taste); every event that passes becomes a plan (`proposed`, `pending`).
-- Dedup against every plan file (any status), by the event's own URL, title + date and `series` + year (`scripts/plan_sources.py match`); never re-propose `discarded` items.
+- Dedup against every plan file (any status), by the event's own URL, title + date and `series` + year (`scripts/plan_sources.py match`); films (category `cinema`) by title whatever their dates; never re-propose `discarded` items.
+- Open films (`proposed`, `wishlist`) seen in a source get their dates filled in the plan file (see `available_from`); discarded, scheduled or done films are never touched.
 - `source.url` of a plan is the event's own page, never a source's listing page (agenda home, `#eventos`, a cinema's whole cartelera): listing URLs don't identify a plan.
 - New items: `status: proposed`, `report_status: pending`; after the digest → `notified`.

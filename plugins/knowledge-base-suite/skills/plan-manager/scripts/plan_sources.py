@@ -11,6 +11,10 @@ texts (free-text programmes), browser sources and the `judge` rules of filters.y
     python3 scripts/plan_sources.py seen   <kb-root>      # remember page texts already read
     python3 scripts/plan_sources.py match  <kb-root> --title "…" [--date YYYY-MM-DD] [--city id] [--url …]
 
+Films: a cinema plan still open (proposed / wishlist) is matched by title whatever its dates, and
+the first day a source shows it is written to its `available_from` (only `available_until` when the
+source gives an end, or yesterday once a cartelera of its city read in full no longer has it); `films_without_dates` lists the open films still without a date.
+
 Trips: with filters.yaml → respect_trips (default true) the windows of every city other than a
 trip's own skip the trip's dates, and a candidate whose every date falls inside such a trip is
 filtered (reason `respect_trips`). Trip-only cities are still searched only inside their trips.
@@ -365,8 +369,9 @@ def dates_compatible(c_start, c_end, it, tol=3):
     return False
 
 
-def find_match(kb, title, start=None, end=None, city=None, url=None):
-    """Return (plan id, reason) of an existing plan that is this candidate, else (None, None)."""
+def find_match(kb, title, start=None, end=None, city=None, url=None, category=None):
+    """Return (plan id, reason) of an existing plan that is this candidate, else (None, None).
+    A film (category cinema on both sides) matches by title whatever its dates: release dates move."""
     cu = clean_url(url)
     toks = title_tokens(title, kb)
     for it in kb.items:
@@ -381,8 +386,9 @@ def find_match(kb, title, start=None, end=None, city=None, url=None):
             return it.get("id"), "url"
         if city and it.get("city") and it.get("city") != city:
             continue
-        if same_title(toks, title_tokens(it.get("title", ""), kb)) and dates_compatible(start, end, it):
-            return it.get("id"), "title+date"
+        film = category == "cinema" and it.get("category") == "cinema"
+        if same_title(toks, title_tokens(it.get("title", ""), kb)) and (film or dates_compatible(start, end, it)):
+            return it.get("id"), "title" if film else "title+date"
         series = it.get("series")
         if series and start and same_title(toks, title_tokens(series.replace("-", " "), kb)):
             ds, lo, hi, _ = item_dates(it)
@@ -949,6 +955,14 @@ def process(c, kb, report, cities, swins, wins, src):
         cities[0] if len(cities) == 1 and not c.get("city_text") else None)
     if c["city"] not in cities:
         return
+    if c.get("category") == "cinema":    # films the user follows get their dates whatever the window
+        mid, why = find_match(kb, c["title"], to_date(c.get("start")), to_date(c.get("end")), c["city"],
+                              c.get("url"), category="cinema")
+        if mid:
+            follow_dates(kb, report, mid, c)
+            report["known"].append({"source": c["source"], "title": c["title"], "start": c.get("start"),
+                                    "plan": mid, "by": why})
+            return
     if not in_window(c, swins[c["city"]]):
         report["out_of_window"] += 1
         return
@@ -994,6 +1008,98 @@ def process(c, kb, report, cities, swins, wins, src):
     report["candidates"].append(c)
 
 
+FOLLOWED = ("proposed", "wishlist")     # Por revisar, Siguiendo: still open, so their dates are kept current
+
+
+def kb_now(kb):
+    tz = str(kb.profile.get("timezone") or "")
+    try:
+        from zoneinfo import ZoneInfo
+        now = datetime.now(ZoneInfo(tz)) if tz else datetime.now().astimezone()
+    except Exception:
+        now = datetime.now().astimezone()
+    return now.replace(microsecond=0)
+
+
+def set_front(kb, pid, fields, now):
+    """Set top-level front-matter fields of a plan (replacing or appending their lines), bump
+    `updated` in the file and in index.json, and refresh kb.items."""
+    path = os.path.join(kb.items_dir, pid + ".md")
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    m = re.match(r"(---\s*\n)(.*?)(\n---)", text, re.S)
+    keys = set(fields) | {"updated"}
+    lines = [l for l in m.group(2).split("\n") if l.split(":", 1)[0].strip() not in keys or l.startswith((" ", "-"))]
+    lines.append(f"updated: {ystr(now.isoformat())}")
+    lines += [f"{k}: {ystr(v) if v is not None else 'null'}" for k, v in fields.items()]
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(m.group(1) + "\n".join(lines) + text[m.end(2):])
+    if os.path.exists(kb.index_path):
+        with open(kb.index_path, encoding="utf-8") as f:
+            index = json.load(f)
+        if pid in index:
+            index[pid]["updated"] = now.isoformat()
+            with open(kb.index_path, "w", encoding="utf-8") as f:
+                json.dump(index, f, ensure_ascii=False, indent=2)
+    new = front_matter(path)
+    kb.items = [new if it.get("id") == pid else it for it in kb.items]
+
+
+def follow_dates(kb, report, pid, c):
+    """A film the user hasn't discarded (proposed / wishlist) seen in a source: record when it is on.
+    `available_from` = the first day the source shows it (today if it is already showing), filled when
+    empty or when a future release date moved; `available_until` only when the source says so. An
+    open-ended film stays open until the user confirms or discards it."""
+    it = next((x for x in kb.items if x.get("id") == pid), None)
+    if not it or it.get("status") not in FOLLOWED or it.get("timing") == "timeless":
+        return
+    start = to_date(c.get("start")) or to_date(c.get("available_from"))
+    if not start:
+        return
+    today = to_date(report.get("today")) or date.today()
+    cur_from, cur_until = to_date(it.get("available_from")), to_date(it.get("available_until"))
+    fields = {}
+    if not cur_from or (cur_from > today and start != cur_from):
+        fields["available_from"] = start.isoformat()
+    end = to_date(c.get("end")) or to_date(c.get("available_until"))
+    if end and end >= start and not cur_until:
+        fields["available_until"] = end.isoformat()
+    if not fields:
+        return
+    set_front(kb, pid, fields, kb_now(kb))
+    report.setdefault("dates_updated", []).append(
+        {"plan": pid, "title": it.get("title"), "source": c.get("source"),
+         "before": {"available_from": str(cur_from or ""), "available_until": str(cur_until or "")}, **fields})
+
+
+def close_finished_films(kb, report, cartelera, today):
+    """An open film (proposed / wishlist) already on (`available_from` before today) with no
+    `available_until`, missing from every cartelera of its city read in full this run, has left
+    the cinemas: `available_until` = yesterday. Only sources that returned films count, so a
+    broken or empty fetch never closes anything."""
+    seen = {k["plan"] for k in report["known"] if any(k["source"] in v for v in cartelera.values())}
+    yesterday = today - timedelta(days=1)
+    for it in list(kb.items):
+        lo = to_date(it.get("available_from"))
+        if (it.get("category") != "cinema" or it.get("status") not in FOLLOWED or it.get("_error")
+                or it.get("city") not in cartelera or it.get("id") in seen
+                or not lo or lo >= today or it.get("available_until")):
+            continue
+        set_front(kb, it["id"], {"available_until": yesterday.isoformat()}, kb_now(kb))
+        report.setdefault("dates_updated", []).append(
+            {"plan": it["id"], "title": it.get("title"), "source": ", ".join(cartelera[it["city"]]),
+             "before": {"available_from": str(lo), "available_until": ""},
+             "available_until": yesterday.isoformat(), "why": "ya no está en cartelera"})
+
+
+def films_without_dates(kb):
+    """Films still open (proposed / wishlist) with no date: the skill keeps looking for them."""
+    return [{"plan": it.get("id"), "title": it.get("title"), "city": it.get("city"),
+             "url": (it.get("source") or {}).get("url")}
+            for it in kb.items if it.get("category") == "cinema" and it.get("status") in FOLLOWED
+            and not it.get("_error") and not item_dates(it)[0] and not item_dates(it)[1]]
+
+
 def finish(report, kb, enrich=True):
     """Enrich new candidates (detail pages), re-check price filters, attach judge rules, save."""
     fetcher_of = {sid: (s or {}).get("fetcher") for sid, s in kb.sources.items() if isinstance(s, dict)}
@@ -1015,6 +1121,7 @@ def finish(report, kb, enrich=True):
         c["judge"] = judge_rules(c, kb)
         keep.append(c)
     report["candidates"] = keep
+    report["films_without_dates"] = films_without_dates(kb)
     with open(kb.run_path, "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=1, default=str)
     return report
@@ -1024,8 +1131,9 @@ def cmd_fetch(kb, today, only):
     wins = windows(kb, today)
     report = {"today": today.isoformat(), "windows": {k: [[str(a), str(b), sc] for a, b, sc in v]
                                                       for k, v in wins.items()},
-              "candidates": [], "known": [], "filtered": [], "out_of_window": 0, "texts": [],
+              "candidates": [], "known": [], "filtered": [], "out_of_window": 0, "texts": [], "dates_updated": [],
               "browser": [], "search": [], "errors": [], "sources": {}, "judged": False, "created": []}
+    cartelera = {}                        # city → cinema sources read in full this run
     for sid, src in kb.sources.items():
         if not isinstance(src, dict) or (only and sid not in only):
             continue
@@ -1054,6 +1162,10 @@ def cmd_fetch(kb, today, only):
                                      "fallback": "browser", "url": src.get("url")})
             continue
         before = len(report["candidates"])
+        films = sum(1 for c in res.get("candidates", []) if c.get("category") == "cinema")
+        if films and (src.get("fetcher") == "cinepolis" or src.get("categories") == ["cinema"]):
+            for cid in cities:            # a full cartelera read for this city: films missing from it have left
+                cartelera.setdefault(cid, []).append(sid)
         for c in res.get("candidates", []):
             c["source"] = sid
             process(c, kb, report, cities, swins, wins, src)
@@ -1063,6 +1175,7 @@ def cmd_fetch(kb, today, only):
             report["texts"].append(t)
         report["sources"][sid] = {"method": method, "new": len(report["candidates"]) - before,
                                   "texts": len(res.get("texts", [])), "notes": res.get("notes", [])}
+    close_finished_films(kb, report, cartelera, today)
     return finish(report, kb)
 
 
@@ -1091,7 +1204,9 @@ def cmd_add(kb, today, path):
         process(c, kb, report, cities, swins, wins, src)
     finish(report, kb, enrich=False)
     return {"added": len(report["candidates"]) - before, "candidates": len(report["candidates"]),
-            "filtered": len(report["filtered"]), "known": len(report["known"])}
+            "filtered": len(report["filtered"]), "known": len(report["known"]),
+            "dates_updated": report.get("dates_updated", []),
+            "films_without_dates": report.get("films_without_dates", [])}
 
 
 def cmd_judge(kb, exclude):
@@ -1352,18 +1467,13 @@ def main():
     ap.add_argument("--url")
     a = ap.parse_args()
     kb = KB(a.root)
-    tz = str(kb.profile.get("timezone") or "")
-    try:
-        from zoneinfo import ZoneInfo
-        now = datetime.now(ZoneInfo(tz)) if tz else datetime.now().astimezone()
-    except Exception:
-        now = datetime.now().astimezone()
-    now = now.replace(microsecond=0)
+    now = kb_now(kb)
     today = to_date(a.today) or now.date()
     out = None
     if a.command == "fetch":
         r = cmd_fetch(kb, today, set(a.only.split(",")) if a.only else None)
-        out = {k: r[k] for k in ("today", "windows", "sources", "errors", "browser", "search", "out_of_window")}
+        out = {k: r[k] for k in ("today", "windows", "sources", "errors", "browser", "search", "out_of_window",
+                                 "dates_updated", "films_without_dates")}
         out.update({"known": len(r["known"]), "filtered": len(r["filtered"]), "new_candidates": len(r["candidates"]),
                     "need_judgment": sum(1 for c in r["candidates"] if c.get("judge")),
                     "texts": [{"source": t["source"], "url": t["url"], "chars": len(t.get("text", ""))} for t in r["texts"]],
