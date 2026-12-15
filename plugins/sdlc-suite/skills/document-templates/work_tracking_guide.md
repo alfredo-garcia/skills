@@ -37,10 +37,9 @@ Plus, outside features: `[Phase 0]` parent issue with one child per Phase 0 step
 | Type | `feature`, `story`, `task`, `bug`, `tech-debt`, `chore`, `idea`, `phase-0` |
 | Role | `role:pm`, `role:tech-lead`, `role:qa`, `role:eng`, `role:ux`, `role:platform`, `role:release`, `role:docs` |
 | State | `needs-triage`, `in-progress`, `blocked`, `needs-decision` (waiting for the user's decision or approval; the name is configurable, see below) |
-| Risk | `risk:high` (high-risk PRs/tasks that need the user's approval) |
+| Risk | `risk:high` (PRs/tasks only the owner merges, protocol §8) |
 | Origin | `sdlc` (created by the SDLC flow), `initiative` (an idea promoted to initiative) |
 | Kind (workspace) | `app:<project_id>`, `shared:<domain>`, `ws` — exactly one per issue (`gh_labels.sh --workspace`) |
-| Scope | `migration:consumers` (a shared PR that migrates consumers, protocol §10; always with `risk:high`) |
 
 **The decision label is configurable** per project with `decision_label` in `SDLC.md` (default `needs-decision`). Wherever this suite says `needs-decision`, use the configured value. Labels are never personal names, since the suite is generic.
 

@@ -130,15 +130,19 @@ automated.
 
 ## 17. Enforcement Map
 How each rule is enforced, so consistency doesn't depend on anyone remembering it. Built by
-tech-lead Mode E; checks are wired into CI with platform-engineer.
-| Rule (section · short name) | Enforced by | Check (tool · config path) | Runs | Blocking | Status |
-|---|---|---|---|---|---|
-| §2 · module boundaries | automated | e.g. dependency-rules tool · `<path>` | PR | yes | active |
-| §3 · no breaking API changes | automated | API schema diff · `<path>` | PR | yes | active |
-| §5 · no personal data in logs | review | — | PR review | yes | review-only |
+tech-lead Mode E; checks are wired into CI with platform-engineer. **Incremental:** the map is
+written and approved up front, but each automated check lands in the PR of the first feature that
+needs it ("Activates with"); no check is written for code that doesn't exist yet.
+| Rule (section · short name) | Enforced by | Check (tool · config path) | Runs | Blocking | Activates with | Status |
+|---|---|---|---|---|---|---|
+| §2 · module boundaries | automated | e.g. dependency-rules tool · `<path>` | PR | yes | `<project_id>/001` (first module) | active |
+| §3 · no breaking API changes | automated | API schema diff · `<path>` | PR | yes | `<project_id>/003` (first public endpoint) | pending feature |
+| §5 · no personal data in logs | review | — | PR review | yes | now | review-only |
 "Enforced by": automated / review (the independent reviewer checks it on every PR, see
-engineering-lead) / manual (rare; say when). "Status": active / planned (with a target date) /
-review-only. Every rule in this file and in the surface files appears here exactly once.
+engineering-lead) / manual (rare; say when). "Activates with": `now` or the qualified ID of the
+first feature that needs the check; that feature's PR adds the check and sets it `active`.
+"Status": active / pending feature / review-only. Every rule in this file and in the surface files
+appears here exactly once.
 ```
 
 ## Guidance

@@ -80,7 +80,7 @@
                                     # (for type: shared this line tracks the Shared Charter instead of a Product Vision)
 - tech_foundations: pending
 - test_strategy: pending            # qa-engineer; required when rigor: production, short otherwise
-- standards_enforcement: pending    # tech-lead Mode E; required before the first feature when production, minimal otherwise
+- standards_enforcement: pending    # tech-lead Mode E; approved with the Enforcement Map; each check lands with the first feature that needs it; doesn't block implementation
 - ui_foundations: pending           # n/a if no UI surface (web, android, ios)
 - platform_foundations: pending     # platform-engineer; required when rigor: production, optional otherwise
 - release_process: pending          # release-manager; required when rigor: production, optional otherwise
@@ -154,9 +154,16 @@ Rules:
   itself, stop and say so; never resolve it in code.
 - Code is never approved by the session or agent that wrote it; every PR (rigor personal: every
   slice) is reviewed by the project's pr-reviewer subagent (and the CI review, when configured) against the PRD, UX Flow,
-  test plan and the review-only rules in tech_standards §17. High-risk PRs (migrations, auth,
-  payments, personal data, breaking client changes, infrastructure/secrets, changes to the
-  standards, checks or CI) are never merged without my explicit approval.
+  test plan and the review-only rules in tech_standards §17. Only I merge PRs labeled risk:high:
+  they change what the end user sees or does (product), money, personal data, authentication or
+  security, secrets, infrastructure or the CI's write permissions, destructive data migrations, or
+  a break for consumers, or I asked to review them. Every other PR the session merges itself
+  (squash) when CI is green, its logs are read (report-mode warnings included) and the pr-reviewer
+  leaves no open findings. Changes to standards, checks or CI are not high-risk by themselves.
+- One PR per change: it may also touch the workspace or other projects (each zone labeled); never
+  split a change into chained PRs. Merge base_branch in, never rebase or force push; a conflict only
+  in the lockfile (or in it and package.json versions) is resolved without asking: base side,
+  re-apply this branch's versions, regenerate the lockfile, run the hooks, one line to tell me.
 - Never silence, bypass or weaken an automated check from the Enforcement Map
   (tech_standards §17). Never add a dependency that isn't in the approved lists.
 - Work status lives in GitHub Issues (Feature → Story → Task). End every step with a checkpoint
@@ -172,9 +179,12 @@ Rules:
   done when, out of scope, expected stops). Never a session for a review, verification or status check.
   A finished sub-session with nothing waiting for me reports to its parent and is archived; a finished
   parent stays open, titled ✅, for me to close.
-- Ask me for approvals in batches: PRs that only carry documents I already approved don't need a
-  second approval; high-risk PRs are presented together, each starting with a "Para aprobar" block
-  (what changes, why it needs me, evidence, rollback, what happens next).
+- Approvals: for product, challenge me with questions until the approach is clear, then write
+  (no approval rounds per document or part); for technical decisions, one approval per group (a
+  feature's technical package, a workspace change), never one per decision, document or PR. PRs that
+  only carry documents I already approved need no second approval; risk:high PRs are presented
+  together, each starting with a "Para aprobar" block (what changes, why it needs me, evidence,
+  rollback, what happens next).
 - Tests define done. Implement a feature against its test plan (docs/features/<id>_<slug>_test_plan.md)
   and its acceptance tests, written before the code; a feature is done only when they pass.
 - Never delete, skip or weaken a failing test to make it pass, without my explicit approval.

@@ -29,7 +29,7 @@ Your job is that **"it works" always means "its tests pass"**: every acceptance 
 5. **Gates:**
    - Mode A requires `tech_foundations` approved, **including a test platform** (core TS §14 and the surface files' §9). If the test platform is missing or vague, stop and route to `tech-lead`: choosing test tools is their decision, not yours.
    - Mode B requires an approved PRD (and passed technical review when `production`).
-   - Mode C requires an approved test plan (and the approved UX Flow for UI tests). With `rigor: personal`, an approved PRD is enough (plus the approved UX Flow for UI tests): no test plan is needed.
+   - Mode C requires a drafted test plan (approved later with the feature's technical package, protocol §8b.1) and the approved UX Flow for UI tests. With `rigor: personal`, an approved PRD is enough (plus the approved UX Flow for UI tests): no test plan is needed.
 6. **Rigor:** with `personal`, keep everything light (protocol §8 Fast lane): a short strategy; **Mode B is skipped by default** and Mode C writes the acceptance tests for the main flows straight from the PRD's ACs (the AC tags on the tests are the traceability); a test plan only if the user asks, using the template's Lite variant; a light check before merge. With `production`, everything below is mandatory.
 
 Write prose in `SDLC.md`'s `docs_language`.
@@ -54,7 +54,7 @@ Read `SKILL_DIR/references/test_design_playbook.md` first.
 4. **Pick the critical journeys** for end-to-end tests: few, cross-surface, from the core job-to-be-done.
 5. **Integrations:** the backend ↔ clients contract approach and old-client compatibility (with `release-manager`); per third party, sandbox vs double vs recorded responses and the failure modes covered. Inside a workspace, also: a feature built against a `contract` dependency (protocol §15) uses a test double of that approved contract, and its tests must pass against the real implementation before merge; a shared project's major runs its consumers' suites on `latest` before merge.
 6. **Data, environments, gates, flaky policy, reporting**, as in the template. Agree the CI time budget with `platform-engineer`.
-7. Draft with `TEMPLATES/test_strategy_template.md`, every choice `**[PROPOSED]**` with its rationale. Present it in parts for `production` if that helps reading, with **one approval of the whole strategy** (protocol §8b.1: no confirmation per part or per `[PROPOSED]`; uncommented ones are accepted with it), remove the tags, save at `<docs_root>/quality/test_strategy.md` stamped, and apply `test_strategy: approved (YYYY-MM-DD)` in `SDLC.md` (status bookkeeping, protocol §6: no second confirmation).
+7. Draft with `TEMPLATES/test_strategy_template.md`, every choice `**[PROPOSED]**` with its rationale. Present it in parts for `production` if that helps reading, with **one approval of its technical group** (protocol §8b.1: the strategy alone, or together with 0.2 / 0.2c when drafted in the same run; no confirmation per part or per `[PROPOSED]`; uncommented ones are accepted with it), remove the tags, save at `<docs_root>/quality/test_strategy.md` stamped, and apply `test_strategy: approved (YYYY-MM-DD)` in `SDLC.md` (status bookkeeping, protocol §6: no second confirmation).
 
 ## Mode B: Feature Test Plan
 
@@ -62,7 +62,7 @@ Read `SKILL_DIR/references/test_design_playbook.md` first.
 2. **Derive test cases** with the techniques in the playbook: positive, negative, boundary, equivalence classes, state transitions, permissions, failure of each integration, compatibility with deployed clients. Assign each one a surface and the cheapest level that proves it.
 3. **Traceability matrix:** every `AC-n` and `FR-n` maps to at least one test ID. Nothing is uncovered without a recorded reason.
 4. **Needs:** test data, accounts, flags, and environment or device needs. Route new infrastructure to `platform-engineer`.
-5. Draft with `TEMPLATES/test_plan_template.md`, review with the user (one approval of the whole plan, protocol §8b.1), and save as `<features_root>/<id>_<slug>_test_plan.md` (protocol §9). Set the PRD header line `Test plan: approved (YYYY-MM-DD)` through `product-manager`: tell the user, since it's their document.
+5. Draft with `TEMPLATES/test_plan_template.md`, and get it approved **as part of the feature's technical package** (protocol §8b.1: with the tech review outcome and the implementation plan, one approval for the group; `engineering-lead` Mode A asks for it), not on its own, and save as `<features_root>/<id>_<slug>_test_plan.md` (protocol §9), `Status: Draft` until the package is approved; the acceptance tests (Mode C) can be written from the draft. When the package is approved, set the plan `Approved` and the PRD header line `Test plan: approved (YYYY-MM-DD)` (status bookkeeping).
 6. **When the UX Flow is approved,** add the UI tests: one per row of its state matrix and its conditional rendering rules, with visual regression where the strategy uses it. Show the change.
 
 ## Mode C: Acceptance Tests First (Claude Code)

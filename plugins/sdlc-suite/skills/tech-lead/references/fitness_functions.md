@@ -26,7 +26,7 @@ A fitness function is an automated check that fails when the code drifts from an
 | Migrations | Backward-compatible with the running version (no drop/rename without the expand-contract steps) | Migration linting, review-only for complex cases |
 | Tests & traceability | Every acceptance criterion of the feature has a tagged test; no `skip`/`only` left; no test removed without approval | A small script over test tags (with qa-engineer); lint rules for skip/only |
 | Docs coherence | Each feature in the PR has an approved PRD; UI changes have a UX Flow or exemption | Checks wired in SDLC-04 (mechanical gates) |
-| **Project scope** (workspace) | A PR only touches the project its branch names (or only the workspace); consumer-migration exception with `migration:consumers` + `risk:high` | `TEMPLATES/scripts/check_pr_scope.sh` as a required status check |
+| **Change scope** (workspace) | One PR per change: it may touch the workspace and several projects; every zone it touches carries its kind label; the branch names the main zone | `TEMPLATES/scripts/check_pr_scope.sh` as a required status check |
 | **Dependency direction** (workspace) | `apps → shared (domain) → shared (base)`; no app imports another app; no shared piece imports an app; base never imports domain | The dependency-rule tool of each stack, configured from the registry (`shared_layer`) |
 | **No re-implementation** (workspace) | Apps don't import the third-party SDKs a shared piece wraps (auth, payments, logging…) | Banned-import lint rules per shared capability; exceptions only by a deviation ADR |
 | **UI kit hierarchy** (workspace) | A component imports only lower atomic levels (atom < molecule < organism < template); tokens only | Custom lint over the kit's folders + registry ↔ code check |
@@ -37,8 +37,8 @@ A fitness function is an automated check that fails when the code drifts from an
 ## Mode E steps (summary; full flow in SKILL.md)
 1. List every rule in core and surface standards; classify each as automatable / review-only / manual.
 2. For automatable rules: propose the check (tool family, where it runs, blocking or not), highest drift risk first.
-3. Write §17 (Enforcement Map) with the user's approval.
-4. Implement the configs in the repo (Claude Code), each referencing its rule; ask platform-engineer to wire them into CI (report mode first).
+3. Write §17 (Enforcement Map), with "Activates with" per rule; approved with its technical group.
+4. Implement only the `now` checks; every other check lands in the PR of the first feature that needs it. Never write a check for code that doesn't exist yet. Wire into CI with platform-engineer (report mode first for existing code).
 5. Baseline existing violations (tracked, with a deadline), then switch to blocking.
 6. Keep it alive: every ADR that changes a rule updates §17; code-health audits drift later.
 
@@ -48,4 +48,4 @@ Where each check runs follows `ci_mode`: with `hybrid`, task PRs run the fast fa
 
 ## Rigor
 - `personal`: formatter + linter + approved-dependency check, blocking on PR. Everything else is optional.
-- `production`: every rule classified; the families in bold risk (boundaries, approved dependencies, API contract, logging & privacy, UI kit, security, tests & traceability) are active and blocking before the first feature is implemented.
+- `production`: every rule classified; the families in bold risk (boundaries, approved dependencies, API contract, logging & privacy, UI kit, security, tests & traceability) become active and blocking in the PR of the first feature that touches them ("Activates with"), never before the code exists.

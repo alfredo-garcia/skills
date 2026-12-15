@@ -68,7 +68,7 @@ Each with its status.
 ## 6. Risks & Mitigations
 
 ## 7. Review Record
-| PR | Task | Reviewers (pr-reviewer / CI review / others) | Result (approved / changes requested) | Blockers found | Risk | User approval (high-risk only: date) | Date |
+| PR | Task | Reviewers (pr-reviewer / CI review / others) | Result (approved / changes requested) | Blockers found | Risk | Owner merge (risk:high only: date) | Date |
 |---|---|---|---|---|---|---|---|
 
 ## 8. Deviations

@@ -4,7 +4,7 @@
 >
 > **Produced by:** the role that owns the zone (platform-engineer for CI and `platform/`, tech-lead for checks and standards, release-manager for release automation…), with the user's approval. **Path:** `<changes_root>/<id>_<slug>.md`, ID minted with `next_feature_id.sh <changes_root>`.
 >
-> **Every workspace PR is high-risk** (the user approves its merge), except typo fixes in documents.
+> A workspace PR is **not high-risk by itself** (protocol §8): it gets `risk:high`, and only the owner merges it, when it changes something on that list (CI write permissions, secrets, infrastructure…). Otherwise the session merges it (squash) once CI is green, the logs are read and the reviewer has no open findings. A change may also touch projects in the same PR (one PR per change).
 
 ---
 

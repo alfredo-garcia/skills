@@ -43,7 +43,7 @@ frameworks, platforms: web/mobile).
   breaking changes it detects. Every merged version is published, so consumers can pin it.
 - Consumers use `latest` by default; a pin is the exception, with a reason and a review date.
 - A breaking change is a major with a migration guide (deprecation first when possible). The same
-  PR migrates the consumers (consumer migration, high-risk) or pins them; a migration that changes
+  PR migrates the consumers (one PR per change, with each consumer's label; a break for consumers is `risk:high`) or pins them; a migration that changes
   what a consumer's end users see is never done here: that consumer is pinned and gets an issue.
 - The previous major is supported (security and critical fixes) for the workspace's
   `shared_support_window`.
