@@ -50,7 +50,7 @@ A PR is high-risk if it touches any of:
 - **any workspace PR** (branch `<workspace_id>/<id>`: root files, `.github/`, `platform/`, `tools/`, workspace documents), except typo-only fixes in documents;
 - a **consumer migration** (a shared project's PR that changes consumers, label `migration:consumers`);
 - **retiring an API version** (always the user's approval, even with telemetry supporting it).
-Say which item applies. When in doubt, flag it.
+Say which item applies. When in doubt, flag it. **Exception:** a PR that only carries documents the user already approved (its body says `Approved by the user: <document> (date)`) inherits that approval and isn't flagged again (protocol §8b.6). A high-risk PR's description must start with the "Para aprobar" block (`work_tracking_guide.md` §9); missing or vague (no rollback, no evidence): should-fix.
 
 ## Output
 Findings as blocker / should-fix / nit, each with file:line and the requirement, rule or plan item it refers to. Then the risk classification (normal / high, with the reason). "Approved" only with zero blockers. A high-risk PR is "Approved, pending the user's approval", never merged on the review alone.

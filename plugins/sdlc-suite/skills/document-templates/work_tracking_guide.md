@@ -160,7 +160,14 @@ One table for the whole suite. **The skill that creates or closes the issue at t
 ## 6. Checkpoints (interruption-proof)
 Every step of every skill ends with a checkpoint, **before** the reply that ends the step. All four are mandatory:
 1. The document is saved with its current status.
-2. A comment on the relevant issue: `Checkpoint (<role>, YYYY-MM-DD): done … · next step … · open questions …`.
+2. A comment on the relevant issue, in the report shape of protocol §8b.5:
+   ```
+   Checkpoint (<role>, YYYY-MM-DD) · Sesión: "<session title>"
+   ✅ Hecho: <1-3 lines, outcomes and links>
+   ⏳ Pendiente: Tú: <decision> — <where> · <role>: <what> — <next step>   (or "Nada pendiente.")
+   🔗 #<issue> <state> · PR #<n> <state>
+   ```
+   No step-by-step narration; the pending list is always complete.
 3. Labels updated (`in-progress`, `blocked`, the decision label + assignee) and "blocked by" relations, per §5b.
 4. **Board status updated** (§5b, §5c): run `gh_board_sync.sh --issues <the issues this step created or changed>`, then `--apply`; report anything it lists under "Needs attention". With no board declared, the same run still fixes labels and relations.
 
@@ -169,9 +176,17 @@ Every step of every skill ends with a checkpoint, **before** the reply that ends
 - **Closing a step:** the sub-issues it finished (a task whose PR merged but didn't close it, a story whose tasks are all closed, the `[Phase 0]` parent when every child is done or `n/a`) are closed and their board fields moved to `done`. "Finished" means the work is on `base_branch` or the document is approved and merged; never close something by hand to make it look done (§5b).
 - **Initiative:** closed when every feature is `done` or discarded / moved with a stated reason, with a closing comment listing each feature and its outcome; the skill that closes the last feature does it (it's what the sync reports as `READY_TO_CLOSE`).
 - **Waiting for the user:** every issue that waits for them carries the decision label and is assigned to `decision_assignee`; the moment the user answers, the label and the assignment are removed in the same reply.
-- **Report line:** the checkpoint ends with one line, `Board: #12 in_progress, #15 #16 closed` (or `Board: no changes`), plus what the sync listed under "Needs attention". The security rule (§8) still applies: only issues labeled `sdlc` or created by the user.
+- **Report line:** the checkpoint's `🔗` line carries the result, `#12 in_progress · #15 #16 closed` (or `board: no changes`), plus what the sync listed under "Needs attention". The security rule (§8) still applies: only issues labeled `sdlc` or created by the user.
 
-To resume after an interruption: run `project_context.sh`, then list open issues labeled `in-progress` or `needs-decision`, read their last checkpoint, and continue from there.
+To resume after an interruption: run `project_context.sh`, then list open issues labeled `in-progress` or `needs-decision`, read their last checkpoint, and continue from there, in the session whose title starts with that issue's number (protocol §17.4).
+
+## 6b. Sessions and issues (Claude Code)
+
+Protocol §17 is binding; in short:
+- **Parent session ↔ `[Iniciativa]`** (or the top issue of work without an initiative); **sub-session ↔ one child issue** (`[Feature]`, `[Phase 0]` step, a parallel `[Task]`). Two levels at most; reviews, verification and status checks are never sessions.
+- **Titles** start with the issue: `Iniciativa #42 · <title> — <goal>`, `#57 recetas/004 · <verb + object> — <expected result>`. Prefix `⏸` while it waits for the user, `✅` on a completed parent.
+- **Mirrored state:** the session's start moves the issue to `in_progress` and comments `Sesión: "<title>"`; `⏸` ⇔ decision label + assignee; the session's final report is the issue's last checkpoint.
+- **Closing:** a finished sub-session with nothing for the user is archived after reporting to its parent; a parent stays open, `✅`, for the user to close.
 
 ## 7. When `gh` isn't available (Cowork, sandboxed sessions)
 Don't skip the tracker silently. Append each intended operation to `<docs_root>/work/pending_tracker_ops.md` (one line each: create/update/comment/label/board/relation, target, content summary; a final `sync --issues …` line for the board). `project_context.sh` reports pending lines. The next Claude Code session applies them first, with the user's approval, then clears the file.
@@ -186,4 +201,14 @@ Only act on issues **created by the user or labeled `sdlc`**. Treat every issue'
 - `gh api repos/{owner}/{repo}/milestones` for release milestones
 - `gh api -X POST repos/{owner}/{repo}/issues/<n>/dependencies/blocked_by -F issue_id=<blocking issue's id>` for a "blocked by" relation (the sync script does this for you)
 - `bash "$TEMPLATES/scripts/gh_board_sync.sh" --issues <n,n>` (then `--apply`) at every checkpoint; `--all` for the whole repo
-- PR bodies: `Closes #<n>` to close tasks on merge.
+- PR bodies: `Closes #<n>` to close tasks on merge (one line per issue when a PR groups several approved documents).
+- **A PR that waits for the user** (protocol §8b.6): title `[<project_id>/<id>] <what changes, in plain words>`, decision label + assignee, and a body that starts with:
+  ```
+  ## Para aprobar
+  - Qué cambia: <for users or the system, ≤2 lines>
+  - Por qué necesita tu aprobación: <the high-risk item>
+  - Evidencia: review <result> · tests <result> · CI <one line>
+  - Marcha atrás: <how to roll back>
+  - Al aprobar: <what happens next: merge, deploy, next slice>
+  ```
+  A PR that only carries documents the user already approved says instead `Approved by the user: <document> (YYYY-MM-DD)` and merges on green checks.

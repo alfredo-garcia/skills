@@ -101,4 +101,8 @@ Rules:
   label it with the decision label AND assign it to me.
 - Keep the board in step with the documents: every checkpoint runs gh_board_sync.sh on the issues it touched
   (status, labels, "blocked by"). An approved Phase 0 step is closed by its PR, never by hand.
+- Sessions map to issues (protocol §17): parent `Iniciativa #<n> · <title> — <goal>`, sub-sessions
+  `#<n> <project_id>/<id> · <what> — <result>`; finished sub-sessions report to the parent and are archived.
+- Reports: ✅ done in 1-3 lines · ⏳ everything pending with its owner · 🔗 issues/PRs. Approvals in batches;
+  a PR of documents I already approved needs no second approval.
 ```
