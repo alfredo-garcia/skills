@@ -6,6 +6,10 @@ windows:
   big_only_days: 120
   trip_lead_days: 35
 
+# While you are on a trip (trips/trips.yaml), don't propose plans in your other cities for those
+# dates: their search skips the trip and events that only happen during it are filtered out.
+respect_trips: true
+
 # What counts as a big event in big-only cities (venue words, or sources that only list big events).
 big_only:
   venues: [arena, estadio, stadium, coliseo, "palau sant jordi", "plaza de toros"]
