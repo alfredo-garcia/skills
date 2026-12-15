@@ -1,5 +1,11 @@
 # Changelog — sdlc-suite
 
+## 4.6.0 (2026-12-15)
+
+**Arrow-key navigation in the quick actions menu.** The `quick` runner (`document-templates/quick/quick`) now drives its menu with the arrow keys: ↑/↓ move through the options, → opens a topic, runs an action or confirms a `--confirm` action, ← goes back, exits at the top level, or cancels a confirmation. Enter, `1`-`9`, `q` and `j`/`k`/`h`/`l` also work. The menu draws on the alternate screen and the action's output stays in the normal scrollback. Without a terminal (pipes, `TERM=dumb`) or with `QUICK_PLAIN=1` it falls back to the numbered menu as before. `quick <id>`, `-l` and `--check` and the catalog format are unchanged. Still bash 3.2 compatible.
+
+- **To apply in existing projects:** copy `document-templates/quick/quick` over `tools/quick/quick` (keep it executable). `tools/quick/actions.sh` doesn't change.
+
 ## 4.5.0 (2026-12-15)
 
 **Less friction in PRs, merges and approvals.** From a `production` monorepo workspace where one UI kit component took two weeks and 63 merged PRs without reaching code, because the owner approved almost everything. The owner approved these simplifications on 2026-12-15. Out of scope by the owner's explicit decision, and unchanged: `technical_decisions` stays `user` by default and is never proposed; `rigor` is always the user's choice (skills never propose lowering it); a shared project's scope is the owner's vision (no "build it in the app first, extract it later" once the owner said where it goes).

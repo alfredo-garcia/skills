@@ -4,10 +4,12 @@
 # copies it to tools/quick/quick when it sets up a development environment (Mode A / A-W).
 # Guide: document-templates/quick_actions_guide.md.
 #
-# Usage:  quick              numbered menu: topic → action (0 goes back or exits)
+# Usage:  quick              menu: topic → action. Keys: ↑/↓ move · → open / run / confirm ·
+#                            ← back / exit (also Enter, 1-9, q). Numbered menu if not a TTY.
 #         quick <id>         run one action directly (e.g. quick storybook)
 #         quick -l           list every action (topic, id, label, command) without running anything
 #         quick --check      validate the catalog; exit 1 on errors, naming the line
+#         QUICK_PLAIN=1 quick  numbered menu (type the number, 0 goes back or exits)
 #
 # Compatible with bash 3.2 (macOS): no associative arrays, no mapfile. No sudo.
 # Root: the git checkout/worktree you're in, if it has tools/quick/actions.sh (so every worktree
@@ -73,10 +75,35 @@ action() {
 if [ -t 1 ]; then
   bold() { printf '\033[1m%s\033[0m' "$1"; }
   dim()  { printf '\033[2m%s\033[0m' "$1"; }
+  rev()  { printf '\033[7m%s\033[0m' "$1"; }
 else
   bold() { printf '%s' "$1"; }
   dim()  { printf '%s' "$1"; }
+  rev()  { printf '%s' "$1"; }
 fi
+KEYS=0                                 # 1 while the arrow-key menu is running
+
+# read_key: one keypress → up | down | left | right | enter | eof | ch:<char>
+read_key() {
+  local k k2 k3 t=1
+  [ "${BASH_VERSINFO[0]}" -ge 4 ] && t=0.05   # bash 3.2 only takes whole seconds
+  IFS= read -rsn1 k || { echo eof; return; }
+  case "$k" in
+    $'\e')
+      IFS= read -rsn1 -t "$t" k2 || { echo left; return; }        # lone Esc = back
+      case "$k2" in
+        '['|'O')
+          IFS= read -rsn1 -t "$t" k3 || { echo left; return; }
+          while case "$k3" in [0-9\;]) true ;; *) false ;; esac; do  # e.g. ESC [1;5A
+            IFS= read -rsn1 -t "$t" k3 || break
+          done
+          case "$k3" in A) echo up ;; B) echo down ;; C) echo right ;; D) echo left ;; *) echo other ;; esac ;;
+        *) echo other ;;
+      esac ;;
+    '') echo enter ;;
+    *) echo "ch:$k" ;;
+  esac
+}
 
 why_unavailable() {                    # prints the reason, empty if available
   local n="$1"
@@ -92,8 +119,13 @@ run_action() {
   if [ -n "$why" ]; then echo "quick: '${A_ID[$n]}' is not available: $why" >&2; return 3; fi
   printf '\n%s %s\n' "$(dim '$')" "${A_CMD[$n]}"
   if [ "${A_CONFIRM[$n]}" = "1" ]; then
-    printf 'Run it? [y/N] '; read -r ans || ans=""
-    case "$ans" in y|Y|yes|s|S|si|sí) ;; *) echo "Cancelled."; return 0 ;; esac
+    if [ "$KEYS" = "1" ]; then
+      printf 'Run it? %s ' "$(dim '[→ yes · ← no]')"; ans="$(read_key)"; echo
+      case "$ans" in right|ch:y|ch:Y|ch:s|ch:S) ;; *) echo "Cancelled."; return 0 ;; esac
+    else
+      printf 'Run it? [y/N] '; read -r ans || ans=""
+      case "$ans" in y|Y|yes|s|S|si|sí) ;; *) echo "Cancelled."; return 0 ;; esac
+    fi
   fi
   ( cd "$ROOT" && bash -c "${A_CMD[$n]}" ); local rc=$?
   [ $rc -ne 0 ] && echo "quick: '${A_ID[$n]}' exited with $rc" >&2
@@ -123,6 +155,72 @@ list_actions() {
   done
 }
 
+# ---------- arrow-key menu ----------
+screen_on()  { printf '\033[?1049h\033[?25l'; }   # alternate screen, hide cursor
+screen_off() { printf '\033[?25h\033[?1049l'; }   # back to the normal screen, show cursor
+
+# draw <title> <cursor> <back label> <line>...   (lines may carry ANSI; cursor is 0-based)
+draw() {
+  local title="$1" cur="$2" back="$3" i=0 line; shift 3
+  printf '\033[H\033[2J%s  %s\n\n' "$(bold "$title")" "$(dim "$ROOT")"
+  for line in "$@"; do
+    if [ $i -eq "$cur" ]; then printf ' %s %s\n' "$(bold '›')" "$(rev " $line ")"
+    else printf '    %s\n' "$line"; fi
+    i=$((i+1))
+  done
+  printf '\n%s\n' "$(dim "↑↓ move · → open/run · ← $back · 1-9 pick · q quit")"
+}
+
+# wait_back: after an action ran on the normal screen, wait for a key, then return to the menu
+wait_back() { printf '\n%s' "$(dim '← back (any key)')"; read_key >/dev/null; echo; }
+
+key_menu() {
+  local cat=0 act=0 c n i key why sel lines idx
+  KEYS=1
+  trap 'screen_off' EXIT
+  trap 'exit 130' INT TERM
+  screen_on
+  while true; do                                  # level 1: topics
+    lines=(); for c in "${C_LABEL[@]}"; do lines+=("$c"); done
+    draw 'Quick actions' "$cat" exit "${lines[@]}"
+    key="$(read_key)"; sel=""
+    case "$key" in
+      up|ch:k)   cat=$(( (cat - 1 + ${#C_ID[@]}) % ${#C_ID[@]} )) ;;
+      down|ch:j) cat=$(( (cat + 1) % ${#C_ID[@]} )) ;;
+      left|ch:h|ch:q|ch:0|eof) return 0 ;;
+      right|enter|ch:l) sel=$cat ;;
+      ch:[1-9]) i=${key#ch:}; [ "$i" -le ${#C_ID[@]} ] && { cat=$((i-1)); sel=$cat; } ;;
+    esac
+    [ -n "$sel" ] || continue
+    c="${C_ID[$cat]}"; act=0
+    while true; do                                # level 2: actions of the topic
+      idx=(); lines=()
+      for n in "${!A_CAT[@]}"; do
+        [ "${A_CAT[$n]}" = "$c" ] || continue
+        idx+=("$n"); why="$(why_unavailable "$n")"
+        if [ -n "$why" ]; then lines+=("$(dim "${A_LABEL[$n]} [${A_ID[$n]}]  (not available: $why)")")
+        else lines+=("${A_LABEL[$n]} $(dim "[${A_ID[$n]}]")"); fi
+      done
+      draw "${C_LABEL[$cat]}" "$act" back "${lines[@]}"
+      key="$(read_key)"; sel=""
+      case "$key" in
+        up|ch:k)   act=$(( (act - 1 + ${#idx[@]}) % ${#idx[@]} )) ;;
+        down|ch:j) act=$(( (act + 1) % ${#idx[@]} )) ;;
+        left|ch:h|ch:0) break ;;
+        ch:q|eof)  return 0 ;;
+        right|enter|ch:l) sel=$act ;;
+        ch:[1-9]) i=${key#ch:}; [ "$i" -le ${#idx[@]} ] && { act=$((i-1)); sel=$act; } ;;
+      esac
+      [ -n "$sel" ] || continue
+      screen_off                                  # output stays in the normal scrollback
+      run_action "${idx[$act]}"
+      wait_back
+      screen_on
+    done
+  done
+}
+
+# ---------- numbered menu (no TTY, TERM=dumb or QUICK_PLAIN=1) ----------
 menu() {
   local k sel c n i why pick idx
   while true; do
@@ -153,10 +251,12 @@ menu() {
 
 # ---------- entry point ----------
 case "${1:-}" in
-  "")        [ ${#ERRORS[@]} -gt 0 ] && { check_catalog; exit 1; }; menu ;;
+  "")        [ ${#ERRORS[@]} -gt 0 ] && { check_catalog; exit 1; }
+             if [ -t 0 ] && [ -t 1 ] && [ "${TERM:-dumb}" != dumb ] && [ -z "${QUICK_PLAIN:-}" ]; then key_menu
+             else menu; fi ;;
   -l|--list) list_actions ;;
   --check)   check_catalog; exit $? ;;
-  -h|--help) sed -n '7,10p' "$SELF" | sed 's/^# \{0,1\}//' ;;
+  -h|--help) sed -n '7,12p' "$SELF" | sed 's/^# \{0,1\}//' ;;
   -*)        echo "quick: unknown option $1 (see quick -h)" >&2; exit 2 ;;
   *)         n="$(find_action "$1")" || { echo "quick: no action '$1' (see quick -l)" >&2; exit 2; }
              run_action "$n"; exit $? ;;

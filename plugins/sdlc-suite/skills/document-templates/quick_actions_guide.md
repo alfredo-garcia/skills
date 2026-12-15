@@ -26,7 +26,8 @@ tools/quick/
 
 | Invocation | Does |
 |---|---|
-| `quick` | numbered menu: topic → action; shows the command before running it (so it's learned); `0` goes back or exits; out-of-range input asks again |
+| `quick` | menu: topic → action, driven by the arrow keys: **↑/↓** move, **→** opens the topic, runs the action or confirms a `--confirm` one, **←** goes back (or exits at the top, or cancels a confirmation); also Enter, `1`-`9` to pick, `q` to quit (and `j`/`k`/`h`/`l`). The action's output stays in the normal terminal scrollback. Shows the command before running it (so it's learned) |
+| `QUICK_PLAIN=1 quick` | the numbered menu (type the number, `0` goes back or exits); also used automatically when stdin/stdout isn't a terminal or `TERM=dumb` |
 | `quick <id>` | runs one action directly (`quick storybook`) |
 | `quick -l` | lists every action (topic, id, label, command) without running anything |
 | `quick --check` | validates the catalog (unique ids, every action inside a topic, known options, no empty topic); exits 1 naming the line |
