@@ -196,5 +196,17 @@ echo "9. Dry run by default"
 run "$T/s1.json" --issues 16
 has "dry run banner"                         'dry run, re-run with --apply'
 
+echo "10. Handoff documents merged before the code → not merged; with the impl plan → merged"
+git -C "$R" checkout -q main; mkdir -p "$R/shared/pagos/docs/features"
+printf '# PRD: Cobros\n\n> Project: `shared-pagos`\n> Status: Approved (2026-12-06)\n> Handoff: ready for development (2026-12-06)\n' > "$R/shared/pagos/docs/features/001_cobros_prd.md"
+git -C "$R" add -A; git -C "$R" commit -qm "docs-only merge"
+run "$T/s2.json" --issues 16
+hasnt "PRD alone is not a merge"             '^#16 +feature shared-pagos/001 +in_review'
+has "docs-only merge reported"               'documents are on main but not its code'
+printf '# Impl plan\n' > "$R/shared/pagos/docs/features/001_cobros_impl_plan.md"
+git -C "$R" add -A; git -C "$R" commit -qm "code merged"
+run "$T/s2.json" --issues 16
+has "with the impl plan it is merged"        '^#16 +feature shared-pagos/001 +in_review'
+
 echo; echo "== $PASS passed, $FAIL failed =="
 [ "$FAIL" -eq 0 ]
