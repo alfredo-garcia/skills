@@ -28,7 +28,7 @@ board_project() {  # $1=pid $2=dir (repo-relative features dir)
   for ref in $(echo "$REFS" | grep -E "(^|/)${pid}/[0-9]{3}-"); do
     ln="${ref#origin/}"; case " $SEEN " in *" $ln "*) continue ;; esac; SEEN="$SEEN $ln"
     id="$(echo "$ln" | grep -oE "${pid}/[0-9]{3}" | cut -d/ -f2)"
-    git -C "$W" ls-tree --name-only "$BASE" -- "$dir/" 2>/dev/null | grep -qE "/${id}_[^/]*_prd\.md$" && continue  # merged
+    feature_merged "$W" "$dir" "$id" "$BASE" && continue  # merged (a PRD merged alone doesn't count)
     files="$(git -C "$W" ls-tree --name-only "$ref" -- "$dir/" 2>/dev/null | grep -E "/${id}_")"
     prd="$(echo "$files" | grep -E '_prd\.md$' | head -1)"
     phase="DEFINITION"; title="$(echo "$ln" | sed -E "s|.*${pid}/[0-9]{3}-||")"; bl=""; nd=""

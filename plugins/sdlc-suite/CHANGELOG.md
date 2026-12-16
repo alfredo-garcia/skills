@@ -1,5 +1,15 @@
 # Changelog — sdlc-suite
 
+## 4.8.0 (2026-12-16)
+
+**Clearer session closing, and a PRD merged alone no longer counts as a merged feature.** From a sub-session (shared-ui/006) that showed conflicts between the handoff, the report format and the session rules. **No gate changes.**
+
+- **Handoff (protocol §15, ux-designer, product-manager):** new step "opens no PR": the feature's documents reach the base branch only with its code. The closing step uses the §8b.5 report and §17.5 instead of "tell the user in a few lines".
+- **One close per session (§8b.3):** when several skills run in one session, only the last one closes, and its report covers the whole session. What's left that doesn't need the user (merging a PR that inherits an approval, checkpoint, board sync, worktree cleanup) is done in that reply, not listed.
+- **§8b.6:** inherited approval never covers a feature's own documents ahead of its code.
+- **§17.5:** when the title changes (start, `⏸` on/off, `✅`), always in step with the issue; sub-sessions archive with the host's tool (e.g. `archive_session`); a host confirmation is not a closing question; if refused, "esta sesión se puede cerrar" and the parent archives it.
+- **Scripts:** `gh_board_sync.sh`, `list_handoffs.sh` and `workspace_board.sh` (via `ws_lib.sh` `feature_merged`) count a feature as merged only when its PRD is on the base branch and, if that PRD says `Handoff: ready for development`, its impl plan or a Verified test plan is there too. Hard dependencies on a docs-only merge stay blocked, and `gh_board_sync.sh` reports it under "Needs attention". New test scenario 10.
+
 ## 4.7.0 (2026-12-16)
 
 **A parent session says clearly when its work is done.** A parent session (or one with no parent) still never archives itself, but as soon as it judges all the work assigned to it done (child issues done or discarded, initiative closed if any, no PR, decision, plan task or sub-session left) it tells the user without being asked: `✅` title and, after the report, a line of its own: `✅ Trabajo de esta sesión completado: <what it was given>. Nada pendiente; puedes cerrar esta sesión.` Never hedged, buried or phrased as a question; not said while anything is pending; `✅` comes off if new work arrives. Protocol §17.5 (and §8b.3, §17.6), every skill's "Closing the run", `work_tracking_guide.md` §6b.
