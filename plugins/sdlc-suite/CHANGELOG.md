@@ -1,5 +1,11 @@
 # Changelog — sdlc-suite
 
+## 4.7.0 (2026-12-16)
+
+**A parent session says clearly when its work is done.** A parent session (or one with no parent) still never archives itself, but as soon as it judges all the work assigned to it done (child issues done or discarded, initiative closed if any, no PR, decision, plan task or sub-session left) it tells the user without being asked: `✅` title and, after the report, a line of its own: `✅ Trabajo de esta sesión completado: <what it was given>. Nada pendiente; puedes cerrar esta sesión.` Never hedged, buried or phrased as a question; not said while anything is pending; `✅` comes off if new work arrives. Protocol §17.5 (and §8b.3, §17.6), every skill's "Closing the run", `work_tracking_guide.md` §6b.
+
+- **To apply in existing projects:** update the sessions line of the project `CLAUDE.md` snippet (`sdlc_config_template.md`) and of the workspace root snippet (`workspace_config_template.md`).
+
 ## 4.6.0 (2026-12-15)
 
 **Arrow-key navigation in the quick actions menu.** The `quick` runner (`document-templates/quick/quick`) now drives its menu with the arrow keys: ↑/↓ move through the options, → opens a topic, runs an action or confirms a `--confirm` action, ← goes back, exits at the top level, or cancels a confirmation. Enter, `1`-`9`, `q` and `j`/`k`/`h`/`l` also work. The menu draws on the alternate screen and the action's output stays in the normal scrollback. Without a terminal (pipes, `TERM=dumb`) or with `QUICK_PLAIN=1` it falls back to the numbered menu as before. `quick <id>`, `-l` and `--check` and the catalog format are unchanged. Still bash 3.2 compatible.

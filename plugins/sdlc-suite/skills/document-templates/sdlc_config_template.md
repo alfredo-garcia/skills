@@ -177,8 +177,8 @@ Rules:
   `Iniciativa #<n> · <title> — <goal>`; one sub-session per child issue, titled
   `#<n> <project_id>/<id> · <verb + object> — <expected result>`, with a brief (objective, issue,
   done when, out of scope, expected stops). Never a session for a review, verification or status check.
-  A finished sub-session with nothing waiting for me reports to its parent and is archived; a finished
-  parent stays open, titled ✅, for me to close.
+  A finished sub-session with nothing waiting for me reports to its parent and is archived; a parent
+  never archives itself, but when all its work is done it is titled ✅ and tells me clearly I can close it.
 - Approvals: for product, challenge me with questions until the approach is clear, then write
   (no approval rounds per document or part); for technical decisions, one approval per group (a
   feature's technical package, a workspace change), never one per decision, document or PR. PRs that
