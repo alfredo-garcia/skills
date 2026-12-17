@@ -75,6 +75,14 @@ ws_base_branch() {  # $1=workspace root
   local b; b="$(get_from "$1/WORKSPACE.md" base_branch)"; echo "${b:-main}"
 }
 
+# The ref to read the base branch from: origin/<base> when it exists (in a monorepo with worktrees
+# the main checkout's local branch often lags behind the remote), the local branch otherwise.
+ws_base_ref() {  # $1=workspace root (or any dir in its repo)
+  local b; b="$(ws_base_branch "$1")"
+  if git -C "$1" rev-parse -q --verify "refs/remotes/origin/$b^{commit}" >/dev/null 2>&1; then echo "origin/$b"
+  else echo "$b"; fi
+}
+
 # Dependencies declared in a PRD/handoff text (stdin): rows "| <pid>/<NNN> | hard|contract | …"
 # Prints "<qualified-id> <type>"; a row without a valid type counts as hard.
 dep_rows() {
@@ -105,7 +113,7 @@ feature_merged() {
 
 dep_state() {
   local q="$1" ty="$2" W="$3" pid id base line rel fr wsid ref f
-  pid="${q%/*}"; id="${q#*/}"; base="$(ws_base_branch "$W")"
+  pid="${q%/*}"; id="${q#*/}"; base="$(ws_base_ref "$W")"
   wsid="$(get_from "$W/WORKSPACE.md" workspace_id)"; wsid="${wsid:-ws}"
   if [ "$pid" = "$wsid" ]; then
     rel="."; fr="$(get_from "$W/WORKSPACE.md" changes_root)"; fr="${fr:-docs/changes}"
