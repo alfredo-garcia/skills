@@ -208,5 +208,25 @@ git -C "$R" add -A; git -C "$R" commit -qm "code merged"
 run "$T/s2.json" --issues 16
 has "with the impl plan it is merged"        '^#16 +feature shared-pagos/001 +in_review'
 
+echo "11. Local base branch behind origin (main checkout of a worktree monorepo) → origin wins"
+git -C "$R" checkout -q main
+git clone -q --bare "$R" "$T/origin.git"
+git clone -q "$T/origin.git" "$T/clone"; C="$T/clone"
+git -C "$C" config user.email t@t; git -C "$C" config user.name t
+sed -i 's/^- tech_foundations: pending/- tech_foundations: approved (2026-12-07)/' "$C/shared/pagos/SDLC.md"
+git -C "$C" commit -qam "0.2 merged"; git -C "$C" push -q origin main
+git -C "$C" reset -q --hard HEAD~1   # local main stays behind origin/main
+runc() { OUT="$(bash "$SYNC" --dir "$C/shared/pagos" --state-file "$1" "${@:2}" 2>&1)"; }
+state "$T/s6.json"
+runc "$T/s6.json" --all
+has "0.2 merged on origin is closed"         '^close +#11 \(completed: tech_foundations: approved'
+has "0.2b unblocked by origin's 0.2"         '^#12 +phase0 shared-pagos 0.2b +planned'
+state "$T/s7.json" 'byn[11]["state"] = "CLOSED"'
+runc "$T/s7.json" --all
+hasnt "no CLOSED_EARLY from a stale local main" '^CLOSED_EARLY #11'
+git -C "$C" remote remove origin    # no remote: the local branch is used
+runc "$T/s7.json" --all
+has "without a remote, the local branch"     '^CLOSED_EARLY #11'
+
 echo; echo "== $PASS passed, $FAIL failed =="
 [ "$FAIL" -eq 0 ]
