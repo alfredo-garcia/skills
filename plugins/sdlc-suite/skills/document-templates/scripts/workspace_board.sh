@@ -10,14 +10,15 @@
 #   DEFINITION (feature doc only) · PRD_DRAFT · PRD_APPROVED · PROTOTYPE (UX Flow pending) ·
 #   TESTS (test plan, no implementation plan) · BUILDING (implementation plan) · HANDOFF (ready
 #   for development, not picked up) · VERIFIED (test plan verified, waiting for merge).
-# Workspace changes (ws/<id>) are listed too. Read-only.
+# Workspace changes (ws/<id>) are listed too. The base branch is read from origin/<base_branch>
+# when it exists (git fetch to refresh it), the local branch only without a remote. Read-only.
 set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd -P)"
 . "$SCRIPT_DIR/ws_lib.sh"
 START="$(cd "${1:-$PWD}" && pwd -P)"
 W="$(ws_root_of "$START")"; [ -z "$W" ] && W="$(ws_git_root "$START")"
 [ -z "$W" ] && { echo "NO_WORKSPACE: not inside a workspace or git repo"; exit 2; }
-BASE="$(ws_base_branch "$W")"
+BASE="$(ws_base_ref "$W")"  # origin/<base> when fetched, else the local branch
 WSID="$(get_from "$W/WORKSPACE.md" workspace_id)"; WSID="${WSID:-ws}"
 CH="$(get_from "$W/WORKSPACE.md" changes_root)"; CH="${CH:-docs/changes}"
 echo "== Workspace board (features in flight; base: $BASE) =="

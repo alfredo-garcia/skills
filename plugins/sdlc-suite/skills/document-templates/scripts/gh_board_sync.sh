@@ -19,7 +19,8 @@
 #     dependencies) and of Phase 0 steps (the gate table, protocol §8);
 #   * closing Phase 0 steps whose line is approved/waived/n/a on the base branch, and Phase 0
 #     parents whose children are all closed.
-# Sources: the Phase 0 lines of SDLC.md / WORKSPACE.md (base branch = merged; other branches =
+# Sources: the Phase 0 lines of SDLC.md / WORKSPACE.md (base branch = merged, read from
+# origin/<base_branch> after a best-effort fetch, the local branch only without a remote; other branches =
 # approved, not merged), the feature definition and PRD headers, the PRD "Depends on" table,
 # the feature's branch documents, and which features are merged into the base branch (PRD there and,
 # after a handoff, the impl plan or a Verified test plan too: a PRD merged alone is not a merge).
@@ -138,9 +139,17 @@ def refs():
         res.append((r, short))
     return res
 
+# The base branch is read from the remote: in a monorepo with worktrees the main checkout's
+# local branch often lags behind, and reading it gives false states (gates "not approved",
+# CLOSED_EARLY on merged steps). Live runs fetch it first (best effort); the local branch is
+# used only when there is no remote copy.
+if not opt["state_file"]:
+    run(["git", "-C", GIT, "fetch", "--quiet", "origin", f"+refs/heads/{BASE}:refs/remotes/origin/{BASE}"],
+        env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
 REFS = refs()
-BASE_REF = next((r for r, s in REFS if r == f"refs/heads/{BASE}"), None) or \
-           next((r for r, s in REFS if s == BASE), None)
+BASE_REF = next((r for r, s in REFS if r == f"refs/remotes/origin/{BASE}"), None) or \
+           next((r for r, s in REFS if r.startswith("refs/remotes/") and s == BASE), None) or \
+           next((r for r, s in REFS if r == f"refs/heads/{BASE}"), None)
 _show_cache = {}
 def show(ref, path):
     """File content at ref ('WORKTREE' = the checked-out files); '' if missing."""

@@ -1,5 +1,10 @@
 # Changelog — sdlc-suite
 
+## 4.8.1 (2026-12-17)
+
+**`gh_board_sync.sh` reads the base branch from the remote.** In a monorepo with worktrees the main checkout's local `<base_branch>` often lags behind `origin`, and the sync reported false states ("tech_foundations not approved", `CLOSED_EARLY` on Phase 0 steps already merged). It now fetches `origin/<base_branch>` first (best effort, live mode only) and uses `refs/remotes/origin/<base_branch>`; the local branch only when there is no remote copy. New test scenario 11 (local base behind the remote). **No gate changes.**
+- **`workspace_board.sh`** (and `list_handoffs.sh` dependency checks, via `ws_lib.sh` `dep_state`): same fix with the new `ws_base_ref` helper — reads `origin/<base_branch>` when it exists, the local branch otherwise. Read-only, it doesn't fetch. New test `tests/test_workspace_board.sh`.
+
 ## 4.8.0 (2026-12-16)
 
 **Clearer session closing, and a PRD merged alone no longer counts as a merged feature.** From a sub-session (shared-ui/006) that showed conflicts between the handoff, the report format and the session rules. **No gate changes.**
