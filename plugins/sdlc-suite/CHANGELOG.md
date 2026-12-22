@@ -1,5 +1,14 @@
 # Changelog — sdlc-suite
 
+## 4.7.0 (2026-12-22)
+
+**Look at the other branches and PRs before editing, and let the user decide.** From real use: parallel features were trampling each other's PRs because each technical session worked as if it were alone. **No gate changes**; a new stop before editing.
+
+- **New protocol §15b, "Conflict preflight".** Before the first edit of a step, every technical skill checks the other work in flight (branches ahead of `base_branch`, worktrees, open PRs) for the files it is about to touch. On a real merge conflict (`CONFLICT`) or the same file touched (`SAME_FILE`) it **stops and tells the user once, in plain language** (which feature/PR, which files, who merges first) and offers: **attend now**, **defer until it can't collide** (recorded as "blocked by" the overlapping PR, resumed when it merges) or **reduce the scope**, with a recommendation. It never decides by itself. `NEAR` (same folder) is one line, lockfile-only overlaps stay resolved without asking (§15).
+- **New script `document-templates/scripts/check_overlap.sh`** (read-only, bash 3.2 compatible; `--paths`, `--branch`, `--base`, `--no-prs`): compares my branch's diff plus the planned paths with every other branch and open PR (via `gh` when available) and uses `git merge-tree` for real textual conflicts. Exit 0 clear, 1 findings, 2 can't evaluate. Tests: `tests/test_check_overlap.sh`.
+- **Applied in:** `engineering-lead` (Step 0.6; Mode A checks before the plan is written and records the decision in the plan; Mode B before each task's branch and again before each PR; Mode C before pushing and merging; Mode R shows which READY features overlap and recommends sequencing), `tech-lead` (Step 0.8 before any edit to standards, ADRs, architecture, enforcement or `SDLC.md`; Mode C lists cross-feature overlaps in the PRD review; Mode B), `platform-engineer`, `qa-engineer`, `release-manager` (their Step 0, before touching CI/IaC, shared test files, version files and changelogs; Mode B of release lists open PRs on the same surfaces). `impl_plan_template.md` header gets "Conflicts with work in flight".
+- **To apply in existing projects:** nothing required; the check runs from the plugin's own scripts. Optionally mention it in the project's `CLAUDE.md` snippet.
+
 ## 4.6.0 (2026-12-15)
 
 **Arrow-key navigation in the quick actions menu.** The `quick` runner (`document-templates/quick/quick`) now drives its menu with the arrow keys: ↑/↓ move through the options, → opens a topic, runs an action or confirms a `--confirm` action, ← goes back, exits at the top level, or cancels a confirmation. Enter, `1`-`9`, `q` and `j`/`k`/`h`/`l` also work. The menu draws on the alternate screen and the action's output stays in the normal scrollback. Without a terminal (pipes, `TERM=dumb`) or with `QUICK_PLAIN=1` it falls back to the numbered menu as before. `quick <id>`, `-l` and `--check` and the catalog format are unchanged. Still bash 3.2 compatible.
