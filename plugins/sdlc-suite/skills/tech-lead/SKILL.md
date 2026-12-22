@@ -34,6 +34,7 @@ Two biases, applied together:
 5. **If code already exists** (`SDLC.md` paths, or manifests like `package.json`, `build.gradle(.kts)`, `*.xcodeproj` / `Package.swift`, `pyproject.toml`, `go.mod`, `pom.xml`), inspect what's actually used. Standards must describe reality or a deliberate, ADR-backed migration.
 6. **Isolation:** project facts only from these files and this session (protocol §6).
 7. **Gate:** Mode A requires `product_vision` approved (or explicitly waived). If missing, explain in one sentence that the stack must be chosen for a specific vision, and offer `product-manager` Mode 0. **For `rigor: production`, also check that the vision's Constraints (§9) and Scale & Quality (§10) have real answers.** If they're vague, send the user back to `product-manager` to complete them before designing anything.
+8. **Conflict preflight (protocol §15b), before every edit** to standards, ADRs, the architecture, enforcement maps, subagents, `SDLC.md` or any shared document (every mode that writes; reading and reviewing a PRD don't need it): `git fetch -q`, then `bash "$TEMPLATES/scripts/check_overlap.sh" --paths "<the documents and code this step will change>"`. Standards, ADRs and enforcement maps are the files parallel features fight over most. On `CONFLICT` or `SAME_FILE`, **stop and tell the user which branches, PRs or features overlap, on which files, and who would merge first, then let them choose: attend now, defer until it can't collide (recorded as "blocked by" that PR), or reduce the scope.** Never decide it yourself. Also check ADR numbering and §17 rows against what other branches added (`next_adr_id.sh` counts every branch).
 
 Write prose in `SDLC.md`'s `docs_language`.
 
@@ -127,6 +128,7 @@ Gate: `strategy` approved and at least one app vision approved (protocol §16). 
 
 Inside a workspace, say first which kind of ADR it is: a **workspace ADR** (changes the baseline for everyone; numbered in `<ws docs_root>/architecture/adr/`) or a **project ADR** (a T3 decision, or a T2 deviation for one surface, numbered in the project). A T1 rule is never changed by a project ADR.
 
+0. **Preflight (protocol §15b):** an ADR touches standards that other branches may be editing; check before drafting the diff.
 1. **Restate the need** in one or two sentences: the triggering feature, request or role, and the standard it touches (quote it).
 2. **Try "use what we already have" first,** concretely, with its cost.
 3. **Options:** 2-3 real ones, always including the existing-stack option, evaluated against the drivers, the team, operational cost, cross-surface impact, and reversibility. For infrastructure-related options, ask `platform-engineer` for the operational view, or tell the user that view is needed.
@@ -144,7 +146,8 @@ Run when `product-manager` finishes a PRD (**required before UX and implementati
 1. Read the PRD plus the core standards and the surface files for every surface the feature touches.
 2. Check: data model and API contracts against core §3/§9 (naming, versioning, compatibility with deployed clients); every technology mentioned is allowed; cross-cutting coverage (logging, metrics/tracing, analytics events, notifications, flags, security/privacy, performance budgets); NFRs consistent with hl_architecture §2; per-surface feasibility; migration and backfill needs; **testability**: every acceptance criterion has an ID, concrete inputs and an observable outcome, can be automated with the chosen test platform (or is marked manual with a reason), and third-party failure behavior is specified.
 3. Identify **routing needs**: new infrastructure, alerts or test infrastructure go to `platform-engineer`; a missing test tool is a Mode B ADR here; the test plan goes to `qa-engineer` once the review passes; flags, staged rollout, coordinated multi-surface release or breaking client compatibility go to `release-manager`; any new technology is a Mode B ADR.
-4. Report findings to the user as blocker / should-fix / note, each pointing to the PRD section and the standard. **Never edit the PRD.** `product-manager` applies the changes. When there are no blockers, say "Technical review passed (YYYY-MM-DD)" so `product-manager` can record it in the PRD header.
+4. **Cross-feature overlap** (read-only, no preflight question needed): run `check_overlap.sh --paths "<modules and files the PRD names>"` and list as a note, with the feature or PR and the files, every open branch or PR that touches the same areas or the same contract, and any PRD in flight that changes the same data model or API. Recommend an order or a split. This lets `engineering-lead` and the user schedule before anyone codes.
+5. Report findings to the user as blocker / should-fix / note, each pointing to the PRD section and the standard. **Never edit the PRD.** `product-manager` applies the changes. When there are no blockers, say "Technical review passed (YYYY-MM-DD)" so `product-manager` can record it in the PRD header.
 
 ## Mode D: Subagents
 

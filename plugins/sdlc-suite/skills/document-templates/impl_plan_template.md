@@ -38,6 +38,7 @@ Review: [pending / approved (date, commit range) / changes requested: blockers]
 > Feature: `<project_id>/<id>`
 > Sources: `<id>_<slug>_prd.md` · `<id>_<slug>_ux_flow.md` (or n/a) · `<id>_<slug>_test_plan.md`
 > Status: Draft / Approved (YYYY-MM-DD) / In progress / Done (YYYY-MM-DD)
+> Conflicts with work in flight (protocol §15b): none · or the branches/PRs that overlap, the files, and the user's decision (attend now / defer until `<PR>` merges / reduced scope), dated
 
 ## 1. Approach
 Two or three sentences: how the feature is built, which modules/surfaces change, and the main

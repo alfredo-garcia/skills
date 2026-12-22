@@ -28,6 +28,7 @@ Your job is to make the system **operable**: deployable reproducibly, observable
 4. **Isolation:** project facts only from these files and this session (protocol §6). Never reuse another project's accounts, resources, secrets or pipelines unless the user says so here.
 5. **Gate:** Mode A requires `tech_foundations` approved (or explicitly waived). If it's missing, explain that the platform must serve a decided architecture, and offer `tech-lead` Mode A.
 6. **Never handle secret values.** Describe where secrets live and how they're injected; never ask the user to paste a secret, and never write one to any file.
+7. **Conflict preflight (protocol §15b), before editing CI, pipelines, IaC, environments, secrets configuration or any shared file:** `git fetch -q`, then `bash "$TEMPLATES/scripts/check_overlap.sh" --paths "<workflows, IaC and config this step will touch>"`. CI and infrastructure files are touched by every feature in flight. On `CONFLICT` or `SAME_FILE`, **stop, tell the user which branches or PRs overlap and on which files, and let them choose: attend now, defer until it can't collide, or reduce the scope.** Never decide it yourself.
 
 Write prose in `SDLC.md`'s `docs_language`.
 

@@ -372,6 +372,25 @@ Dependencies only block implementation: discovery, PRD, prototype and UX Flow al
 **Pick-up** (`engineering-lead` Mode R): `list_handoffs.sh` lists the features `READY` (not `BLOCKED_BY`) across all branches; the user picks which ones to build. **Each feature gets its own technical session, in that feature's worktree**, a sub-session of its initiative's session, named and briefed per §17 (reuse it if `git worktree list` shows it, otherwise `git worktree add <path> <branch>`). Never build two features in one session. In that session: bring `base_branch` in; re-read the PRD, the UX Flow and the handoff note, plus what changed in shared documents on `base_branch` since the handoff (`git diff <merge-base>..<base_branch> -- <docs_root>`), and route any contradiction to its owner before coding; set the PRD header to `ready for development (date) · picked up (YYYY-MM-DD)`, commit and push it (so nobody else takes it); then continue the lifecycle from `qa-engineer` Mode C (with `flow: autopilot`, up to the whole-feature approval and merge).
 
 
+## 15b. Conflict preflight: look at the other work in flight before editing
+
+Parallel features collide in shared files (code, `SDLC.md`, standards, ADRs, CI, release files, lockfiles). Every technical skill therefore **looks before it edits and lets the user decide**; it never discovers the collision at merge time.
+
+**When (before the first edit of):** an implementation plan (`engineering-lead` Mode A), each task's branch and again before its PR (Mode B), a pick-up (Mode R), the final merge (Mode C); an ADR or any change to standards, enforcement, subagents or the architecture (`tech-lead` B, D, E, A); an infrastructure, CI or pipeline change (`platform-engineer` B); acceptance tests or test-infrastructure files (`qa-engineer` C); version bumps, tags and release files (`release-manager` B). Reading, reviewing and reporting never need it.
+
+**How:** `git fetch -q` if there's a remote, then `bash "$TEMPLATES/scripts/check_overlap.sh" --paths "<what this step will touch>"` (`TEMPLATES/scripts/check_overlap.sh`; it compares against every branch ahead of `base_branch`, worktrees included, and every open PR). Pass in `--paths` the files and folders the step will touch (from the plan's modules or the ADR's affected documents); the branch's own diff is added automatically. Where the script can't run, do the same by hand: `git branch -a`, `git worktree list`, `gh pr list` and compare the files. A conflict you didn't look for is a skipped gate.
+
+**What counts:** `CONFLICT` (a real textual merge conflict) and `SAME_FILE` (same file touched) are findings. `NEAR` (same folder, other files) is mentioned in one line, no question. Lockfile-only overlaps are not findings (§15 resolves them without asking).
+
+**What to do with a finding: stop before editing and tell the user, in plain language, once per run** (all findings together, not one question per branch): which feature, branch or PR overlaps (its issue, state, last activity), which files, how bad (`CONFLICT` vs `SAME_FILE`), and who would merge first. Then offer exactly these options, with a recommendation (default: defer when it is a `CONFLICT` and the other work is close to merging; attend now when the overlap is small or the other work is stalled):
+1. **Attend now:** go ahead; say how the collision will be handled (bring `base_branch` in early, merge order, or keep the touched files minimal), and record it in the plan or issue.
+2. **Defer until it can't collide:** don't edit the overlapping part. Record it as blocked by the overlapping PR or feature (the "blocked by" relation of `work_tracking_guide.md` §5b, `needs-decision` removed) and, if there's independent work in the feature, offer to do that meanwhile. Re-run the check when that PR merges; the step resumes then.
+3. **Reduce the scope** so it avoids the overlapping files (only when the spec allows it; a gap in the spec goes to its owner, never improvised).
+
+**Never choose for the user and never skip because the overlap "looks small".** The user's answer covers that overlap for the run; a new overlap that appears later (a new branch or PR touching the same files) asks again. With `flow: autopilot` the stop still happens, but only for `CONFLICT` and `SAME_FILE`, and the question is the only one of the step. Spot a collision between two features you were asked to build in parallel (Mode R)? Say it before starting either: propose building them in sequence, or splitting the overlapping part into the one that goes first.
+
+**Merge order:** when features overlap, recommend an order (the one with more reviewed work or the smaller diff first) and merge one at a time (§15). The one that merges second brings `base_branch` in again and re-runs its checks before its own merge.
+
 ## 16. Workspace: a monorepo of apps and shared pieces with common rules
 
 A **workspace** is a git repo with a `WORKSPACE.md` at its root (`workspace_config_template.md`). It exists so several products can share a strategy, a technical baseline, shared pieces and a platform, and still grow without losing consistency. Without `WORKSPACE.md` none of this applies.
