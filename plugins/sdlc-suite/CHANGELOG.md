@@ -1,6 +1,6 @@
 # Changelog — sdlc-suite
 
-## 4.7.0 (2026-12-22)
+## 4.9.0 (2026-12-22)
 
 **Look at the other branches and PRs before editing, and let the user decide.** From real use: parallel features were trampling each other's PRs because each technical session worked as if it were alone. **No gate changes**; a new stop before editing.
 
@@ -8,6 +8,27 @@
 - **New script `document-templates/scripts/check_overlap.sh`** (read-only, bash 3.2 compatible; `--paths`, `--branch`, `--base`, `--no-prs`): compares my branch's diff plus the planned paths with every other branch and open PR (via `gh` when available) and uses `git merge-tree` for real textual conflicts. Exit 0 clear, 1 findings, 2 can't evaluate. Tests: `tests/test_check_overlap.sh`.
 - **Applied in:** `engineering-lead` (Step 0.6; Mode A checks before the plan is written and records the decision in the plan; Mode B before each task's branch and again before each PR; Mode C before pushing and merging; Mode R shows which READY features overlap and recommends sequencing), `tech-lead` (Step 0.8 before any edit to standards, ADRs, architecture, enforcement or `SDLC.md`; Mode C lists cross-feature overlaps in the PRD review; Mode B), `platform-engineer`, `qa-engineer`, `release-manager` (their Step 0, before touching CI/IaC, shared test files, version files and changelogs; Mode B of release lists open PRs on the same surfaces). `impl_plan_template.md` header gets "Conflicts with work in flight".
 - **To apply in existing projects:** nothing required; the check runs from the plugin's own scripts. Optionally mention it in the project's `CLAUDE.md` snippet.
+
+## 4.8.1 (2026-12-17)
+
+**`gh_board_sync.sh` reads the base branch from the remote.** In a monorepo with worktrees the main checkout's local `<base_branch>` often lags behind `origin`, and the sync reported false states ("tech_foundations not approved", `CLOSED_EARLY` on Phase 0 steps already merged). It now fetches `origin/<base_branch>` first (best effort, live mode only) and uses `refs/remotes/origin/<base_branch>`; the local branch only when there is no remote copy. New test scenario 11 (local base behind the remote). **No gate changes.**
+- **`workspace_board.sh`** (and `list_handoffs.sh` dependency checks, via `ws_lib.sh` `dep_state`): same fix with the new `ws_base_ref` helper — reads `origin/<base_branch>` when it exists, the local branch otherwise. Read-only, it doesn't fetch. New test `tests/test_workspace_board.sh`.
+
+## 4.8.0 (2026-12-16)
+
+**Clearer session closing, and a PRD merged alone no longer counts as a merged feature.** From a sub-session (shared-ui/006) that showed conflicts between the handoff, the report format and the session rules. **No gate changes.**
+
+- **Handoff (protocol §15, ux-designer, product-manager):** new step "opens no PR": the feature's documents reach the base branch only with its code. The closing step uses the §8b.5 report and §17.5 instead of "tell the user in a few lines".
+- **One close per session (§8b.3):** when several skills run in one session, only the last one closes, and its report covers the whole session. What's left that doesn't need the user (merging a PR that inherits an approval, checkpoint, board sync, worktree cleanup) is done in that reply, not listed.
+- **§8b.6:** inherited approval never covers a feature's own documents ahead of its code.
+- **§17.5:** when the title changes (start, `⏸` on/off, `✅`), always in step with the issue; sub-sessions archive with the host's tool (e.g. `archive_session`); a host confirmation is not a closing question; if refused, "esta sesión se puede cerrar" and the parent archives it.
+- **Scripts:** `gh_board_sync.sh`, `list_handoffs.sh` and `workspace_board.sh` (via `ws_lib.sh` `feature_merged`) count a feature as merged only when its PRD is on the base branch and, if that PRD says `Handoff: ready for development`, its impl plan or a Verified test plan is there too. Hard dependencies on a docs-only merge stay blocked, and `gh_board_sync.sh` reports it under "Needs attention". New test scenario 10.
+
+## 4.7.0 (2026-12-16)
+
+**A parent session says clearly when its work is done.** A parent session (or one with no parent) still never archives itself, but as soon as it judges all the work assigned to it done (child issues done or discarded, initiative closed if any, no PR, decision, plan task or sub-session left) it tells the user without being asked: `✅` title and, after the report, a line of its own: `✅ Trabajo de esta sesión completado: <what it was given>. Nada pendiente; puedes cerrar esta sesión.` Never hedged, buried or phrased as a question; not said while anything is pending; `✅` comes off if new work arrives. Protocol §17.5 (and §8b.3, §17.6), every skill's "Closing the run", `work_tracking_guide.md` §6b.
+
+- **To apply in existing projects:** update the sessions line of the project `CLAUDE.md` snippet (`sdlc_config_template.md`) and of the workspace root snippet (`workspace_config_template.md`).
 
 ## 4.6.0 (2026-12-15)
 

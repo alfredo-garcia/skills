@@ -19,9 +19,11 @@
 #     dependencies) and of Phase 0 steps (the gate table, protocol §8);
 #   * closing Phase 0 steps whose line is approved/waived/n/a on the base branch, and Phase 0
 #     parents whose children are all closed.
-# Sources: the Phase 0 lines of SDLC.md / WORKSPACE.md (base branch = merged; other branches =
+# Sources: the Phase 0 lines of SDLC.md / WORKSPACE.md (base branch = merged, read from
+# origin/<base_branch> after a best-effort fetch, the local branch only without a remote; other branches =
 # approved, not merged), the feature definition and PRD headers, the PRD "Depends on" table,
-# the feature's branch documents, and which PRDs are on the base branch (merged).
+# the feature's branch documents, and which features are merged into the base branch (PRD there and,
+# after a handoff, the impl plan or a Verified test plan too: a PRD merged alone is not a merge).
 # Whatever it can't decide it lists under "Needs attention" instead of guessing.
 #
 # Issues are recognised by their `sdlc-ref:` body line (work_tracking_guide §4), with the
@@ -137,9 +139,17 @@ def refs():
         res.append((r, short))
     return res
 
+# The base branch is read from the remote: in a monorepo with worktrees the main checkout's
+# local branch often lags behind, and reading it gives false states (gates "not approved",
+# CLOSED_EARLY on merged steps). Live runs fetch it first (best effort); the local branch is
+# used only when there is no remote copy.
+if not opt["state_file"]:
+    run(["git", "-C", GIT, "fetch", "--quiet", "origin", f"+refs/heads/{BASE}:refs/remotes/origin/{BASE}"],
+        env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
 REFS = refs()
-BASE_REF = next((r for r, s in REFS if r == f"refs/heads/{BASE}"), None) or \
-           next((r for r, s in REFS if s == BASE), None)
+BASE_REF = next((r for r, s in REFS if r == f"refs/remotes/origin/{BASE}"), None) or \
+           next((r for r, s in REFS if r.startswith("refs/remotes/") and s == BASE), None) or \
+           next((r for r, s in REFS if r == f"refs/heads/{BASE}"), None)
 _show_cache = {}
 def show(ref, path):
     """File content at ref ('WORKTREE' = the checked-out files); '' if missing."""
@@ -272,6 +282,18 @@ def feature_files(p, fid, ref):
 def prd_on_base(p, fid):
     return any(f.endswith("_prd.md") for f in feature_files(p, fid, BASE_REF))
 
+def merged_on_base(p, fid):
+    """The feature's code is merged into the base branch. A PRD there is not enough when it carries
+    a "Handoff: ready for development" line (documents merged before the code): then the impl plan
+    or a Verified test plan must be on the base branch too."""
+    files = feature_files(p, fid, BASE_REF)
+    prd = next((f for f in files if f.endswith("_prd.md")), None)
+    if not prd: return False
+    if not hdr_match(show(BASE_REF, j(p["features"], prd)), r"Handoff:.*ready for development"): return True
+    if any(f.endswith("_impl_plan.md") for f in files): return True
+    tp = next((f for f in files if f.endswith("_test_plan.md")), None)
+    return bool(tp) and hdr_match(show(BASE_REF, j(p["features"], tp)), r"Status:\s*Verified")
+
 def feature_branch(p, fid):
     pat = re.compile(r"(^|/)" + re.escape(p["pid"]) + "/" + fid + r"-")
     cands = [r for r, s in REFS if pat.search(s)]
@@ -288,7 +310,8 @@ def dep_state(q, typ, need_merge):
         return "ok" if change_merged(fid) else "pending merge (workspace change)"
     if pid not in PROJECTS: return f"unknown project '{pid}'"
     p = PROJECTS[pid]
-    if prd_on_base(p, fid): return "ok"
+    if merged_on_base(p, fid): return "ok"
+    if prd_on_base(p, fid) and typ != "contract": return "pending merge (only its documents are on the base branch)"
     if typ == "contract" and not need_merge:
         for r, s in REFS:
             for f in feature_files(p, fid, r):
@@ -304,8 +327,10 @@ def feature_state(q, labels):
     if pid not in PROJECTS:
         res["notes"].append(f"unknown project '{pid}'"); return res
     p = PROJECTS[pid]
-    if prd_on_base(p, fid):
+    if merged_on_base(p, fid):
         res.update(state="in_review", why=f"merged into {BASE}; closes after documentation"); return res
+    if prd_on_base(p, fid):
+        res["notes"].append(f"{q}: its documents are on {BASE} but not its code (docs merged before the code; protocol §15)")
     ref = feature_branch(p, fid)
     if not ref:
         res["notes"].append(f"no branch {pid}/{fid}-* found (git fetch?)"); return res

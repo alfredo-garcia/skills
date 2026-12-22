@@ -185,7 +185,7 @@ Protocol §17 is binding; in short:
 - **Parent session ↔ `[Iniciativa]`** (or the top issue of work without an initiative); **sub-session ↔ one child issue** (`[Feature]`, `[Phase 0]` step, a parallel `[Task]`). Two levels at most; reviews, verification and status checks are never sessions.
 - **Titles** start with the issue: `Iniciativa #42 · <title> — <goal>`, `#57 recetas/004 · <verb + object> — <expected result>`. Prefix `⏸` while it waits for the user, `✅` on a completed parent.
 - **Mirrored state:** the session's start moves the issue to `in_progress` and comments `Sesión: "<title>"`; `⏸` ⇔ decision label + assignee; the session's final report is the issue's last checkpoint.
-- **Closing:** a finished sub-session with nothing for the user is archived after reporting to its parent; a parent stays open, `✅`, for the user to close.
+- **Closing:** a finished sub-session with nothing for the user is archived after reporting to its parent; a parent never archives itself: when all its assigned work is done it gets `✅` and tells the user clearly, in a line of its own, that it is complete and can be closed.
 
 ## 7. When `gh` isn't available (Cowork, sandboxed sessions)
 Don't skip the tracker silently. Append each intended operation to `<docs_root>/work/pending_tracker_ops.md` (one line each: create/update/comment/label/board/relation, target, content summary; a final `sync --issues …` line for the board). `project_context.sh` reports pending lines. The next Claude Code session applies them first, with the user's approval, then clears the file.
