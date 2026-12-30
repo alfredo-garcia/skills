@@ -145,6 +145,8 @@ Gates for everyday work afterwards:
 | Release to users (`release-manager` Mode B) | 0.5 approved when `production`; the release's features merged and verified (and documented, when `production`); regression suite green |
 | Master doc update (`document-manager`) | the feature is **merged** into the base branch |
 
+**Red acceptance tests and the pre-commit hook.** The pre-commit `typecheck-and-tests` blocks any commit with failing tests. Where the workspace defines the `red-tests` check in its Enforcement Map (ADR 024 / ws/031), acceptance tests written first are committed with the manifest `<features_root>/<id>_red_tests.json`, `{ "feature": "<project_id>/<id>", "files": [paths from the repo root] }`, created in the tests' commit (new tests only compared with `base_branch`; message `[<project_id>/<id>] Tests de aceptación en rojo`; checked by `tools/checks/src/run.ts red-tests --hook`). Each task removes the entries it turns green, in its own commit; the manifest never reaches `base_branch`. **Never `--no-verify`.** If the workspace has no `red-tests` check, the skill says so and stops; it doesn't recommend bypassing the hook.
+
 The status of each Phase 0 step lives in `SDLC.md` (`## Phase 0`). Only the owning skill updates its own line, and only after the user approves the document: `approved (YYYY-MM-DD)`. When a gate isn't met, say which one, why it matters in one sentence, and offer to run the missing step now.
 
 **Feature lifecycle (`production`), in order:**

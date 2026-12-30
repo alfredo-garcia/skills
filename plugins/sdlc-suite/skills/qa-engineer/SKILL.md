@@ -70,7 +70,10 @@ Read `SKILL_DIR/references/test_design_playbook.md` first.
 
 1. Write the automated tests from the plan using the project's tools and conventions (tech standards §14 and the surface files' §9). Tag each test with `<project_id>/<id>` and its `AC-n` / `T-<id>-n` per the strategy.
 2. Run them. They must **fail for the right reason** (the behavior doesn't exist yet), not because of setup errors. Show the result.
-3. Commit them per `commit_tag`, before or alongside the first implementation commit. Implementation (`engineering-lead`, directly or through the project's subagents) is done when they pass, **without weakening them**.
+3. Commit them, before or alongside the first implementation commit. Implementation (`engineering-lead`, directly or through the project's subagents) is done when they pass, **without weakening them**. The pre-commit `typecheck-and-tests` blocks any commit with failing tests, so red acceptance tests use the workspace's **red-tests manifest** (protocol §8; ADR 024 / ws/031), never `--no-verify`:
+   - Create `<features_root>/<id>_red_tests.json` **in the same commit**: `{ "feature": "<project_id>/<id>", "files": ["<path from the repo root>", ...] }`, listing **only the tests that are new compared with `base_branch`** (never an existing test).
+   - Commit message: `[<project_id>/<id>] Tests de aceptación en rojo`. The hook runs `tools/checks/src/run.ts red-tests --hook`.
+   - **If the workspace has no `red-tests` check** (no ws/031; `tools/checks/src/run.ts red-tests` missing, or absent from the Enforcement Map), say so and **stop**: report it to the user and route it to `tech-lead` Mode E / `platform-engineer`. Never suggest `--no-verify`, never skip or comment out the tests.
 4. If implementation reveals that a test was wrong, the fix goes through you with the reason shown. A test is never edited just to make it pass.
 5. **Hand-off.** With `flow: autopilot`, invoke `engineering-lead` yourself (Mode A → B); otherwise name it as the next step.
 

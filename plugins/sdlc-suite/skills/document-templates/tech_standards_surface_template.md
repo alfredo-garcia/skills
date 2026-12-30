@@ -52,7 +52,9 @@ E.g. keychain/keystore use, certificate pinning policy, CSP, secure cookies, roo
 Options evaluated and chosen (per the tech-lead surface lens), one tool per level: unit,
 integration, UI/component, end-to-end, visual regression where used; how tests are tagged with
 criterion IDs here; test doubles and fixtures; device / OS / browser matrix (PR vs release);
-what can only run on real devices or real browsers; minimum expectations per change.
+what can only run on real devices or real browsers; minimum expectations per change; where the
+workspace defines it, how this surface's red acceptance tests are listed in the red-tests manifest
+(core §14 and §17).
 
 ## 10. Enforcement
 The surface-specific rows of core §17 (Enforcement Map) live there, not here; this section only

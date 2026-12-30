@@ -1,5 +1,9 @@
 # Changelog — sdlc-suite
 
+## Unreleased
+
+**Red acceptance tests use the workspace's red-tests manifest (ADR 024 / ws/031).** `qa-engineer` Mode C commits tests written first with `<features_root>/<id>_red_tests.json` (new tests only, message `[<project_id>/<id>] Tests de aceptación en rojo`); `engineering-lead` Mode B removes entries as files turn green and never lets the manifest reach `base_branch`; review checklist checks it; protocol §8 and `tech_standards` §14/§17 mention it. Without the `red-tests` check the skills say so and stop; never `--no-verify`. **No gate changes.**
+
 ## 4.9.0 (2026-12-22)
 
 **Look at the other branches and PRs before editing, and let the user decide.** From real use: parallel features were trampling each other's PRs because each technical session worked as if it were alone. **No gate changes**; a new stop before editing.

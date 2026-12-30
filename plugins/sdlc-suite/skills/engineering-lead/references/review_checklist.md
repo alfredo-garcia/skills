@@ -37,6 +37,7 @@ The reviewer reads the PR diff and description, the task row in the implementati
 - Dependency direction respected (apps → shared domain → shared base; no app imports another app); nothing re-implements what a shared project offers; UI components use lower atomic levels and tokens only.
 - Shared projects: the declared `Bump:` matches the public surface diff; a major carries its migration guide and the contract's `Current version` and §6 are updated.
 - No commit made with `--no-verify`; local hooks evidence present.
+- Red-tests manifest (`<features_root>/<id>_red_tests.json`, protocol §8): it only **grows** in the tests' commit (new tests only, paths from the repo root, `feature` = `<project_id>/<id>`) and only **shrinks** afterwards, each entry removed in the commit that makes its file green; it is **absent from the PR diff to `base_branch`** (blocker if present).
 
 ## High-risk changes (label `risk:high`; only the owner merges them)
 A PR is high-risk if it changes any of:

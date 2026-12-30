@@ -111,6 +111,7 @@ Decided by tech-lead (Mode A, with qa-engineer's needs as input); the strategy b
 - **Integration testing approach:** backend ↔ clients contract (schema-based or consumer-driven),
   compatibility with old client versions; third parties via sandbox / test doubles / recorded
   responses (which, where, how often against the real sandbox).
+- **Red acceptance tests:** how tests written first are committed without bypassing the pre-commit hook. In a workspace that defines it, the red-tests manifest `<features_root>/<id>_red_tests.json` and the `red-tests` check (protocol §8); never `--no-verify`.
 - Test data: factories/fixtures, seeding, anonymization rules.
 - CI: what runs per PR vs nightly, time budget per pipeline, parallelization, flaky-test handling.
 - What's deliberately not required yet (with a revisit signal).
@@ -138,6 +139,7 @@ needs it ("Activates with"); no check is written for code that doesn't exist yet
 | §2 · module boundaries | automated | e.g. dependency-rules tool · `<path>` | PR | yes | `<project_id>/001` (first module) | active |
 | §3 · no breaking API changes | automated | API schema diff · `<path>` | PR | yes | `<project_id>/003` (first public endpoint) | pending feature |
 | §5 · no personal data in logs | review | — | PR review | yes | now | review-only |
+| §14 · red acceptance tests only via manifest | automated | `red-tests` (workspace check; `tools/checks/src/run.ts red-tests --hook`) · `<features_root>/<id>_red_tests.json` | pre-commit | yes | now (only when the workspace defines it; otherwise omit the row) | active |
 "Enforced by": automated / review (the independent reviewer checks it on every PR, see
 engineering-lead) / manual (rare; say when). "Activates with": `now` or the qualified ID of the
 first feature that needs the check; that feature's PR adds the check and sets it `active`.
